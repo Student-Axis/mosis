@@ -27,7 +27,14 @@ import {
   serverTimestamp,
   setDoc,
 } from "firebase/firestore";
-import { onAuthStateChanged, signInAnonymously, User } from "firebase/auth";
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  User,
+} from "firebase/auth";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "firebase/ai";
 import { auth, db, firebaseApp, firebaseReady } from "@/lib/firebase";
 import {
@@ -89,14 +96,11 @@ export default function Home() {
 
     let stopRecords: (() => void) | undefined;
     let stopSettings: (() => void) | undefined;
-    const stopAuth = onAuthStateChanged(auth, async (currentUser) => {
+    const stopAuth = onAuthStateChanged(auth, (currentUser) => {
       if (!currentUser) {
-        try {
-          await signInAnonymously(auth!);
-        } catch {
-          setMessage("Firebase 익명 로그인을 활성화해 주세요.");
-          setLoading(false);
-        }
+        setUser(null);
+        setRecords([]);
+        setLoading(false);
         return;
       }
 
@@ -137,6 +141,28 @@ export default function Home() {
 
   const updateForm = (key: keyof FormState, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const loginWithGoogle = async () => {
+    if (!auth) return;
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    try {
+      if (window.matchMedia("(max-width: 700px)").matches) {
+        await signInWithRedirect(auth, provider);
+      } else {
+        await signInWithPopup(auth, provider);
+      }
+    } catch {
+      setMessage("Google 로그인을 완료하지 못했습니다. Firebase 인증 설정을 확인해 주세요.");
+    }
+  };
+
+  const logout = async () => {
+    if (!auth) return;
+    await signOut(auth);
+    setGoalScore(null);
+    setAiFeedback(null);
   };
 
   const submitExam = async (event: FormEvent) => {
@@ -222,9 +248,18 @@ export default function Home() {
           <span>MOSIS</span>
           <small>모의고사 분석</small>
         </div>
-        <button className="add-button" onClick={() => setSheetOpen(true)} disabled={!firebaseReady}>
-          <Plus size={18} /> 기록
-        </button>
+        {user ? (
+          <>
+            <button className="user-button" onClick={logout} aria-label="로그아웃" title="로그아웃">
+              {(user.displayName?.trim()[0] ?? "G").toUpperCase()}
+            </button>
+            <button className="add-button" onClick={() => setSheetOpen(true)}>
+              <Plus size={18} /> 기록
+            </button>
+          </>
+        ) : (
+          <button className="header-login" onClick={loginWithGoogle} disabled={!firebaseReady || loading}>로그인</button>
+        )}
       </header>
 
       <section className="page-content">
@@ -233,6 +268,15 @@ export default function Home() {
             <Database size={18} />
             <div><strong>Firebase 연결 필요</strong><span>환경 변수를 설정하면 실제 기록 저장이 시작됩니다.</span></div>
           </div>
+        )}
+
+        {firebaseReady && !loading && !user && (
+          <section className="login-card">
+            <div className="google-mark">G</div>
+            <div><span>PRIVATE ANALYTICS</span><h2>Google 계정으로 시작하세요</h2></div>
+            <p>시험 기록은 로그인한 사용자 계정 아래에 분리 저장됩니다.</p>
+            <button onClick={loginWithGoogle}><span>G</span> Google로 계속하기</button>
+          </section>
         )}
 
         <div className="hero-copy">
@@ -257,7 +301,7 @@ export default function Home() {
             <strong>{analytics.correlation === null ? "—" : analytics.correlation.toFixed(2)}</strong>
             <span>{records.length < 3 ? "3회 이상 필요" : "시간 대비 점수"}</span>
           </article>
-          <article className="metric-card goal-card" onClick={() => setGoalOpen(true)}>
+          <article className="metric-card goal-card" onClick={() => user && setGoalOpen(true)}>
             <div className="metric-label"><Target size={16} /> 목표 달성률</div>
             <strong>{goalProgress === null ? "—" : goalProgress}<small>{goalProgress === null ? "" : "%"}</small></strong>
             <span>{goalScore ? `목표 ${goalScore}점` : "목표 설정"}<ChevronRight size={13} /></span>
@@ -345,7 +389,7 @@ export default function Home() {
       <nav className="bottom-nav" aria-label="하단 메뉴">
         <a href="#trend"><TrendingUp size={19} /><span>추이</span></a>
         <a href="#correlation"><Activity size={19} /><span>효율</span></a>
-        <button className="nav-add" onClick={() => setSheetOpen(true)} disabled={!firebaseReady}><Plus size={24} /></button>
+        <button className="nav-add" onClick={() => setSheetOpen(true)} disabled={!firebaseReady || !user}><Plus size={24} /></button>
         <a href="#distribution"><BarChart3 size={19} /><span>분포</span></a>
         <a href="#feedback"><BrainCircuit size={19} /><span>AI</span></a>
       </nav>

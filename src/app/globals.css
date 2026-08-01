@@ -23,11 +23,21 @@ button { cursor: pointer; }
 .mobile-header > div:nth-child(2) small { margin-top: 2px; color: var(--muted); font-size: 9px; }
 .add-button { display: flex; align-items: center; gap: 5px; min-height: 38px; margin-left: auto; padding: 0 13px; border: 0; border-radius: 11px; background: var(--green); color: #fff; font-size: 11px; font-weight: 800; }
 .add-button:disabled { opacity: .45; }
+.header-login { min-height: 37px; margin-left: auto; padding: 0 14px; border: 1px solid #d9ded8; border-radius: 11px; background: #fff; color: var(--green); font-size: 10px; font-weight: 800; }
+.header-login:disabled { opacity: .45; }
+.user-button { width: 34px; height: 34px; display: grid; place-items: center; margin-left: auto; border: 0; border-radius: 50%; background: var(--lime); color: var(--green); font-size: 11px; font-weight: 900; }
 .page-content { width: min(100%, 920px); margin: 0 auto; padding: 25px 16px 36px; }
 .setup-banner { display: flex; align-items: center; gap: 11px; margin-bottom: 18px; padding: 12px 14px; border: 1px solid #f0d7ae; border-radius: 13px; background: #fff8e9; color: #8b5f20; }
 .setup-banner strong, .setup-banner span { display: block; }
 .setup-banner strong { font-size: 11px; }
 .setup-banner span { margin-top: 3px; font-size: 9px; }
+.login-card { display: grid; grid-template-columns: 43px 1fr; gap: 11px; margin-bottom: 18px; padding: 18px; border: 1px solid #dce2d9; border-radius: 19px; background: #fff; box-shadow: 0 8px 30px rgba(31,52,36,.05); }
+.google-mark { width: 43px; height: 43px; display: grid; place-items: center; border: 1px solid #e0e3df; border-radius: 13px; color: #4285f4; font-size: 18px; font-weight: 900; }
+.login-card > div:nth-child(2) > span { color: #6d806f; font-size: 8px; font-weight: 900; letter-spacing: .13em; }
+.login-card h2 { margin: 5px 0 0; font-size: 15px; }
+.login-card p { grid-column: 1 / -1; margin: 2px 0 0; color: var(--muted); font-size: 9px; line-height: 1.55; }
+.login-card button { grid-column: 1 / -1; height: 43px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #daddd8; border-radius: 11px; background: #fff; color: #26332a; font-size: 10px; font-weight: 800; }
+.login-card button span { color: #4285f4; font-size: 13px; font-weight: 900; }
 .hero-copy > span, .section-heading > div > span, .ai-card > div:nth-child(2) > span, .sheet-title span { color: #6d806f; font-size: 9px; font-weight: 900; letter-spacing: .14em; }
 .hero-copy h1 { margin: 7px 0 5px; font-size: 25px; letter-spacing: -.045em; }
 .hero-copy p { margin: 0; color: var(--muted); font-size: 11px; }
