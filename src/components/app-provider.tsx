@@ -2,6 +2,7 @@
 
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { GoogleAuthProvider, onAuthStateChanged, signInAnonymously, signInWithPopup, signInWithRedirect, signOut, User } from "firebase/auth";
+import { FirebaseError } from "firebase/app";
 import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "firebase/ai";
 import { auth, db, firebaseApp, firebaseReady } from "@/lib/firebase";
@@ -87,8 +88,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       if (window.matchMedia("(max-width: 700px)").matches) await signInWithRedirect(auth, provider);
       else await signInWithPopup(auth, provider);
-    } catch {
-      setMessage("Google 로그인을 완료하지 못했습니다.");
+    } catch (error) {
+      const code = error instanceof FirebaseError ? error.code : "unknown";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+      if (code === "auth/popup-blocked") {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
+      setMessage(`Google 로그인을 완료하지 못했습니다. (${code})`);
     }
   };
 
