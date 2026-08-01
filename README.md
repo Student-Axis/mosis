@@ -8,8 +8,8 @@
 2. Authentication에서 익명 로그인을 활성화합니다.
 3. `.env.example`을 `.env.local`로 복사하고 Web App 구성값을 입력합니다.
 4. AI 피드백 사용 시 Firebase AI Logic의 Gemini Developer API와 App Check를 활성화합니다.
-5. `firebase use --add`로 프로젝트를 연결한 뒤 `firebase deploy --only firestore`로 보안 규칙을 배포합니다.
-6. Firebase App Hosting에서 이 저장소를 연결하거나 App Hosting CLI로 백엔드를 생성합니다.
+5. `firebase use --add`로 프로젝트를 연결합니다.
+6. `npm run build && firebase deploy --only hosting,firestore`로 배포합니다.
 
 ## 실행
 
