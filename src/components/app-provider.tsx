@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, User } from "firebase/auth";
+import { GoogleAuthProvider, onAuthStateChanged, signInAnonymously, signInWithPopup, signInWithRedirect, signOut, User } from "firebase/auth";
 import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "firebase/ai";
 import { auth, db, firebaseApp, firebaseReady } from "@/lib/firebase";
@@ -19,6 +19,7 @@ type AppContextValue = {
   aiLoading: boolean;
   firebaseReady: boolean;
   login: () => Promise<void>;
+  loginAnonymously: () => Promise<void>;
   logout: () => Promise<void>;
   addExam: (exam: NewExam) => Promise<void>;
   removeExam: (id: string) => Promise<void>;
@@ -97,6 +98,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAiFeedback(null);
   };
 
+  const loginAnonymously = async () => {
+    if (!auth) return;
+    try {
+      await signInAnonymously(auth);
+    } catch {
+      setMessage("익명 로그인을 시작하지 못했습니다. Firebase 인증 설정을 확인해 주세요.");
+    }
+  };
+
   const addExam = async (exam: NewExam) => {
     if (!db || !user) throw new Error("로그인이 필요합니다.");
     await addDoc(collection(db, "users", user.uid, "exams"), { ...exam, createdAt: serverTimestamp() });
@@ -134,7 +144,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={{
       user, records, goalScore, loading, message, aiFeedback, aiLoading, firebaseReady,
-      login, logout, addExam, removeExam, saveGoal, requestAiFeedback,
+      login, loginAnonymously, logout, addExam, removeExam, saveGoal, requestAiFeedback,
       clearMessage: () => setMessage(null),
     }}>
       {children}

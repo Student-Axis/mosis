@@ -15,8 +15,8 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: Aria
 button, input { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
-.app-shell { min-height: 100dvh; padding-bottom: 92px; }
-.mobile-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; height: 66px; padding: 0 max(18px, calc((100vw - 920px) / 2)); border-bottom: 1px solid rgba(231,233,229,.8); background: rgba(244,246,241,.9); backdrop-filter: blur(18px); }
+.app-shell { min-height: 100dvh; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.mobile-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; min-height: calc(66px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(18px, calc((100vw - 920px) / 2)) 0; border-bottom: 1px solid rgba(231,233,229,.8); background: rgba(244,246,241,.9); backdrop-filter: blur(18px); }
 .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px 11px 11px 4px; background: var(--green); color: #fff; font-size: 14px; font-weight: 900; }
 .mobile-header > div:nth-child(2) span, .mobile-header > div:nth-child(2) small { display: block; }
 .mobile-header > div:nth-child(2) span { font-size: 13px; font-weight: 900; letter-spacing: .08em; }
@@ -98,7 +98,7 @@ button { cursor: pointer; }
 .record-row span { margin-top: 4px; color: var(--muted); font-size: 8px; }
 .record-row button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: transparent; color: #adb2ac; }
 .record-empty, .loading-state { margin-top: 15px; padding: 22px; border-radius: 12px; background: #f8f9f7; color: var(--muted); text-align: center; font-size: 9px; }
-.bottom-nav { position: fixed; z-index: 25; left: 50%; bottom: 10px; width: calc(100% - 24px); max-width: 480px; height: 65px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding: 0 8px; border: 1px solid rgba(229,232,226,.9); border-radius: 21px; background: rgba(255,255,255,.93); box-shadow: 0 14px 40px rgba(28,42,31,.15); backdrop-filter: blur(18px); transform: translateX(-50%); }
+.bottom-nav { position: fixed; z-index: 25; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: calc(100% - 24px); max-width: 480px; height: 65px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding: 0 8px; border: 1px solid rgba(229,232,226,.9); border-radius: 21px; background: rgba(255,255,255,.93); box-shadow: 0 14px 40px rgba(28,42,31,.15); backdrop-filter: blur(18px); transform: translateX(-50%); }
 .bottom-nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #7d867f; text-decoration: none; font-size: 8px; }
 .nav-add { width: 46px; height: 46px; display: grid; place-items: center; justify-self: center; border: 0; border-radius: 15px; background: var(--green); color: #fff; box-shadow: 0 7px 18px rgba(33,92,58,.25); }
 .nav-add:disabled { opacity: .4; }
@@ -182,6 +182,39 @@ button { cursor: pointer; }
 .privacy-card p { margin: 5px 0 0; color: var(--muted); font-size: 8px; line-height: 1.5; }
 .bottom-nav a.active { color: var(--green); font-weight: 900; }
 .bottom-nav a.active:after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--green); }
+.auth-screen { min-height: 100dvh; display: flex; flex-direction: column; padding: calc(22px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); overflow: hidden; background: radial-gradient(circle at 85% 7%, rgba(221,239,143,.38), transparent 30%), var(--paper); }
+.auth-brand { width: min(100%, 440px); display: flex; align-items: center; gap: 10px; margin: 0 auto; }
+.auth-brand img { border-radius: 11px; }
+.auth-brand span { font-size: 14px; font-weight: 950; letter-spacing: .12em; }
+.auth-panel { width: min(100%, 440px); margin: auto; padding: 34px 22px 24px; border: 1px solid rgba(220,226,217,.9); border-radius: 27px; background: rgba(255,255,255,.92); box-shadow: 0 24px 70px rgba(32,60,40,.1); backdrop-filter: blur(16px); }
+.auth-kicker { color: #69806e; font-size: 8px; font-weight: 900; letter-spacing: .16em; }
+.auth-panel h1 { margin: 12px 0 12px; font-size: clamp(30px, 9vw, 40px); line-height: 1.13; letter-spacing: -.055em; }
+.auth-panel > p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.65; }
+.auth-actions { display: grid; gap: 9px; margin-top: 27px; }
+.auth-actions button { width: 100%; min-height: 54px; display: grid; grid-template-columns: 28px 1fr 18px; align-items: center; gap: 8px; padding: 0 14px; border-radius: 14px; text-align: left; }
+.google-button { border: 0; background: var(--green); color: #fff; }
+.google-button b { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 8px; background: #fff; color: #4285f4; font-size: 13px; }
+.google-button span { font-size: 11px; font-weight: 850; }
+.google-button svg { justify-self: end; color: #bed0c2; }
+.anonymous-button { border: 1px solid #dce1da; background: #f9faf8; color: var(--ink); }
+.anonymous-button > svg:first-child { color: var(--green); }
+.anonymous-button span, .anonymous-button strong, .anonymous-button small { display: block; }
+.anonymous-button strong { font-size: 10px; }
+.anonymous-button small { margin-top: 3px; color: var(--muted); font-size: 8px; font-weight: 400; }
+.anonymous-button > svg:last-child { justify-self: end; color: #8a938b; }
+.auth-privacy { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 19px; color: #7f8980; font-size: 8px; }
+.auth-privacy svg { color: var(--green); }
+
+@media (max-width: 430px) {
+  .page-content { padding: 20px 13px 32px; }
+  .metric-card { min-height: 119px; padding: 13px; }
+  .content-card { padding: 16px; }
+  .form-grid { grid-template-columns: 1fr; gap: 0; }
+  .goal-hero { grid-template-columns: 105px 1fr; gap: 14px; padding-inline: 14px; }
+  .goal-ring { width: 96px; height: 96px; }
+  .goal-ring:before { width: 73px; height: 73px; }
+  .auth-panel { padding-inline: 19px; }
+}
 
 @media (min-width: 720px) {
   .page-content { padding-inline: 24px; }

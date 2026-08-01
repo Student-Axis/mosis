@@ -8,6 +8,11 @@ export const metadata: Metadata = {
   description: "점수, 풀이 시간, 일관성, 목표 달성률을 실제 기록으로 분석하는 모바일 대시보드",
   applicationName: "MOSIS",
   appleWebApp: { capable: true, title: "MOSIS", statusBarStyle: "black-translucent" },
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
