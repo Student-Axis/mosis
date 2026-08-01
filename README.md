@@ -1,36 +1,21 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MOSIS
 
-## Getting Started
+모의고사 점수와 풀이 시간을 실제 사용자 기록만으로 분석하는 모바일 우선 Next.js 앱입니다.
 
-First, run the development server:
+## Firebase 설정
+
+1. Firebase 프로젝트에서 Web App과 Firestore를 만듭니다.
+2. Authentication에서 익명 로그인을 활성화합니다.
+3. `.env.example`을 `.env.local`로 복사하고 Web App 구성값을 입력합니다.
+4. AI 피드백 사용 시 Firebase AI Logic의 Gemini Developer API와 App Check를 활성화합니다.
+5. `firebase use --add`로 프로젝트를 연결한 뒤 `firebase deploy --only firestore`로 보안 규칙을 배포합니다.
+6. Firebase App Hosting에서 이 저장소를 연결하거나 App Hosting CLI로 백엔드를 생성합니다.
+
+## 실행
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+실제 Firestore 기록이 없으면 점수, 차트, 상관관계, 이상치, AI 피드백을 생성하지 않습니다.

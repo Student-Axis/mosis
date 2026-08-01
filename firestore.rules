@@ -1,0 +1,40 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId}/exams/{examId} {
+      allow read, delete: if owns(userId);
+      allow create, update: if owns(userId)
+        && request.resource.data.keys().hasOnly([
+          'title', 'date', 'score', 'usedMinutes', 'totalMinutes', 'createdAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.date is string
+        && request.resource.data.score is number
+        && request.resource.data.score >= 0
+        && request.resource.data.score <= 100
+        && request.resource.data.usedMinutes is number
+        && request.resource.data.totalMinutes is number
+        && request.resource.data.usedMinutes > 0
+        && request.resource.data.totalMinutes > 0
+        && request.resource.data.usedMinutes <= request.resource.data.totalMinutes;
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow read: if owns(userId);
+      allow create, update: if owns(userId)
+        && settingId == 'goals'
+        && request.resource.data.keys().hasOnly(['score', 'updatedAt'])
+        && request.resource.data.score is number
+        && request.resource.data.score >= 1
+        && request.resource.data.score <= 100;
+      allow delete: if false;
+    }
+  }
+}
