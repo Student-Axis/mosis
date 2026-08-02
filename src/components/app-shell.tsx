@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav className="bottom-nav" aria-label="주요 메뉴">
         {navItems.map(({ href, label, icon: Icon }) => (
-          <Link className={pathname === href ? "active" : ""} href={href} key={href}><Icon size={19} /><span>{label}</span></Link>
+          <Link className={pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ? "active" : ""} href={href} key={href}><Icon size={19} /><span>{label}</span></Link>
         ))}
       </nav>
 

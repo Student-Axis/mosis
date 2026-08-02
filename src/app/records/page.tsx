@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ClipboardList, Plus } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, ClipboardList, Plus } from "lucide-react";
 import { useApp } from "@/components/app-provider";
 
 const INITIAL = { title: "", date: "", score: "", usedMinutes: "", totalMinutes: "" };
@@ -32,6 +33,7 @@ export default function RecordsPage() {
   return (
     <>
       <header className="page-heading"><span>RECORDS</span><h1>시험 기록</h1><p>분석할 점수와 풀이 시간을 직접 입력합니다.</p></header>
+      <Link className="records-link" href="/records/list"><ClipboardList size={18} /><span><strong>저장된 기록 보기</strong><small>기존 시험 기록을 확인하거나 삭제합니다.</small></span><ChevronRight size={16} /></Link>
       <form className="content-card record-form" onSubmit={submit}>
         <div className="section-heading"><div><span>NEW RECORD</span><h2>새 시험 추가</h2></div><Plus size={19} /></div>
         <label>시험 이름<input value={form.title} onChange={(e) => update("title", e.target.value)} placeholder="시험 이름 입력" required /></label>

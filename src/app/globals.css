@@ -200,6 +200,8 @@ button { cursor: pointer; }
 .records-link { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 16px; border: 1px solid #dce2d9; border-radius: 16px; background: #fff; color: inherit; text-decoration: none; }
 .records-link > svg { color: var(--green); }
 .records-link span, .records-link strong, .records-link small { display: block; }
+.records-link > span { flex: 1; }
+.records-link > svg:last-child { color: #99a09a; }
 .records-link strong { font-size: 10px; }
 .records-link small { margin-top: 3px; color: var(--muted); font-size: 8px; }
 .privacy-card { display: flex; align-items: flex-start; gap: 11px; }

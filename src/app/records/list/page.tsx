@@ -1,0 +1,31 @@
+"use client";
+
+import Link from "next/link";
+import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import { useApp } from "@/components/app-provider";
+import { EmptyState } from "@/components/empty-state";
+
+export default function RecordListPage() {
+  const { records, removeExam } = useApp();
+
+  return (
+    <>
+      <header className="page-heading"><span>HISTORY</span><h1>저장된 기록</h1><p>입력한 시험 결과를 날짜순으로 확인합니다.</p></header>
+      <Link className="records-link" href="/records"><Plus size={18} /><span><strong>새 시험 기록 작성</strong><small>점수와 풀이 시간을 입력합니다.</small></span><ChevronRight size={16} /></Link>
+      <section className="content-card">
+        <div className="section-heading"><div><span>RECORD LIST</span><h2>시험 기록</h2></div><span className="count-badge">{records.length}개</span></div>
+        {records.length ? (
+          <div className="record-list">
+            {records.map((record) => (
+              <article className="record-row" key={record.id}>
+                <div className="score-chip">{record.score}</div>
+                <div><strong>{record.title}</strong><span>{record.date} · {record.usedMinutes}/{record.totalMinutes}분</span></div>
+                <button type="button" aria-label={`${record.title} 삭제`} onClick={() => removeExam(record.id)}><Trash2 size={16} /></button>
+              </article>
+            ))}
+          </div>
+        ) : <EmptyState message="저장된 시험 기록이 없습니다" />}
+      </section>
+    </>
+  );
+}
