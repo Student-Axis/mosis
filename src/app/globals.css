@@ -139,6 +139,32 @@ button { cursor: pointer; }
 .quick-grid a > strong { margin-top: 12px; font-size: 11px; }
 .quick-grid a > small { margin-top: 4px; color: var(--muted); font-size: 8px; }
 .quick-grid a > svg { position: absolute; right: 13px; top: 13px; color: var(--green); }
+.home-heading { padding: 12px 2px 18px; }
+.home-heading > span { color: #6d806f; font-size: 9px; font-weight: 900; letter-spacing: .14em; }
+.home-heading h1 { margin: 8px 0 0; font-size: clamp(28px, 8vw, 38px); line-height: 1.16; letter-spacing: -.055em; }
+.home-focus-card { padding: 22px; border-radius: 22px; background: var(--green); color: #fff; }
+.home-focus-top { display: flex; align-items: center; justify-content: space-between; color: #c3d0c5; font-size: 9px; }
+.home-focus-top span { font-weight: 900; letter-spacing: .08em; }
+.home-focus-card h2 { margin: 13px 0 17px; font-size: 15px; }
+.home-score { display: flex; align-items: flex-end; justify-content: space-between; }
+.home-score > strong { font-size: 50px; line-height: 1; letter-spacing: -.06em; }
+.home-score > strong small { margin-left: 4px; font-size: 12px; letter-spacing: 0; }
+.home-score > span { display: grid; gap: 3px; text-align: right; }
+.home-score > span b { font-size: 17px; }
+.home-score > span small { color: #b9c8bc; font-size: 8px; }
+.home-focus-card > a { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 10px; font-weight: 850; text-decoration: none; }
+.home-empty-card { padding: 34px 20px; border: 1px solid var(--line); border-radius: 22px; background: #fff; text-align: center; }
+.home-empty-card > div { width: 48px; height: 48px; display: grid; place-items: center; margin: 0 auto 15px; border-radius: 15px; background: #edf3e8; color: var(--green); }
+.home-empty-card h2 { margin: 0; font-size: 17px; }
+.home-empty-card p { margin: 7px 0 18px; color: var(--muted); font-size: 9px; }
+.home-empty-card a { display: inline-flex; align-items: center; gap: 7px; color: var(--green); font-size: 10px; font-weight: 900; text-decoration: none; }
+.home-shortcuts { display: grid; gap: 8px; margin-top: 12px; }
+.home-shortcuts a { min-height: 64px; display: grid; grid-template-columns: 34px 1fr 18px; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 16px; background: #fff; color: inherit; text-decoration: none; }
+.home-shortcuts a > svg:first-child { color: var(--green); }
+.home-shortcuts a > svg:last-child { color: #99a09a; }
+.home-shortcuts span, .home-shortcuts strong, .home-shortcuts small { display: block; }
+.home-shortcuts strong { font-size: 10px; }
+.home-shortcuts small { margin-top: 3px; color: var(--muted); font-size: 8px; }
 .record-form label, .goal-form label { display: grid; gap: 7px; margin-top: 13px; color: #5f695f; font-size: 9px; font-weight: 800; }
 .record-form input, .goal-form input { width: 100%; height: 47px; padding: 0 12px; border: 1px solid #dfe3dd; border-radius: 11px; outline: 0; background: #fafbf9; color: var(--ink); font-size: 11px; }
 .record-form input:focus, .goal-form input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(33,92,58,.08); }
