@@ -1,14 +1,13 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ClipboardList, Plus, Trash2 } from "lucide-react";
+import { ClipboardList, Plus } from "lucide-react";
 import { useApp } from "@/components/app-provider";
-import { EmptyState } from "@/components/empty-state";
 
 const INITIAL = { title: "", date: "", score: "", usedMinutes: "", totalMinutes: "" };
 
 export default function RecordsPage() {
-  const { user, records, addExam, removeExam } = useApp();
+  const { user, addExam } = useApp();
   const [form, setForm] = useState(INITIAL);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,11 +40,6 @@ export default function RecordsPage() {
         {error && <p className="form-error">{error}</p>}
         <button className="primary-button" disabled={!user || saving}>{saving ? "저장 중" : "기록 저장"}</button>
       </form>
-
-      <section className="content-card">
-        <div className="section-heading"><div><span>HISTORY</span><h2>저장된 기록</h2></div><span className="count-badge">{records.length}개</span></div>
-        {records.length ? <div className="record-list">{records.map((record) => <article className="record-row" key={record.id}><div className="score-chip">{record.score}</div><div><strong>{record.title}</strong><span>{record.date} · {record.usedMinutes}/{record.totalMinutes}분</span></div><button aria-label={`${record.title} 삭제`} onClick={() => removeExam(record.id)}><Trash2 size={16} /></button></article>)}</div> : <EmptyState message="저장된 시험 기록이 없습니다" />}
-      </section>
       <div className="page-symbol"><ClipboardList size={20} /> 기록은 Google 계정별로 분리 저장됩니다.</div>
     </>
   );
