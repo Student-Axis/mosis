@@ -77,6 +77,14 @@ export function calculateAnalytics(records: ExamRecord[]) {
     const count = scores.filter((score) => score >= range.min && score <= range.max).length;
     return { label: range.label, count, percent: (count / maxCount) * 100 };
   });
+  const densityBandwidth = Math.max(5, Math.min(15, deviation ?? 10));
+  const rawDensity = Array.from({ length: 21 }, (_, index) => {
+    const score = index * 5;
+    const density = scores.reduce((sum, value) => sum + Math.exp(-0.5 * ((score - value) / densityBandwidth) ** 2), 0);
+    return { score, density };
+  });
+  const maxDensity = Math.max(1, ...rawDensity.map((point) => point.density));
+  const scoreDensity = rawDensity.map((point) => ({ score: point.score, percent: (point.density / maxDensity) * 100 }));
 
   return {
     averageScore: meanScore,
@@ -88,6 +96,7 @@ export function calculateAnalytics(records: ExamRecord[]) {
     standardDeviation: deviation,
     correlation: pearson(ratios, scores),
     distribution,
+    scoreDensity,
     outliers,
     consistencyLabel: deviation === null
       ? "일관성 분석에는 2회 이상 기록이 필요합니다."

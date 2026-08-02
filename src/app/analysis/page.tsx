@@ -9,6 +9,8 @@ import { calculateAnalytics, formatDate } from "@/lib/analytics";
 export default function AnalysisPage() {
   const { records } = useApp();
   const analytics = useMemo(() => calculateAnalytics(records), [records]);
+  const densityPoints = analytics.scoreDensity.map((point) => `${point.score},${55 - point.percent * .45}`).join(" ");
+  const densityArea = `M 0 55 L ${analytics.scoreDensity.map((point) => `${point.score} ${55 - point.percent * .45}`).join(" L ")} L 100 55 Z`;
   return (
     <>
       <header className="page-heading"><span>ANALYSIS</span><h1>상세 분석</h1><p>실제 기록에서 시간 효율과 성적 변동을 계산합니다.</p></header>
@@ -32,8 +34,8 @@ export default function AnalysisPage() {
         <p className="analysis-note">{analytics.consistencyLabel}</p>
       </section>
       <section className="content-card">
-        <div className="section-heading"><div><span>DISTRIBUTION</span><h2>점수 분포</h2></div><TrendingUp size={19} /></div>
-        {records.length ? <div className="distribution-bars">{analytics.distribution.map((bin) => <div key={bin.label}><i style={{ width: `${bin.percent}%` }} /><span>{bin.label}</span><strong>{bin.count}</strong></div>)}</div> : <EmptyState message="기록 후 실제 분포를 계산합니다" />}
+        <div className="section-heading"><div><span>CONTINUOUS DISTRIBUTION</span><h2>연속 점수 분포</h2></div><TrendingUp size={19} /></div>
+        {records.length ? <div className="density-chart"><svg viewBox="0 0 100 60" preserveAspectRatio="none" role="img" aria-label="0점부터 100점까지 연속 점수 분포"><path d={densityArea} /><polyline points={densityPoints} /></svg><div><span>0점</span><span>25점</span><span>50점</span><span>75점</span><span>100점</span></div><p>기록된 점수를 연속 밀도 곡선으로 변환한 상대 분포입니다.</p></div> : <EmptyState message="기록 후 실제 분포를 계산합니다" />}
       </section>
       <section className="content-card">
         <div className="section-heading"><div><span>OUTLIERS</span><h2>이상치</h2></div><span className="count-badge">{analytics.outliers.length}개</span></div>

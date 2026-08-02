@@ -9,6 +9,7 @@ const SUBJECTS = ["국어", "수학", "영어", "한국사", "통합사회", "�
 const SUBJECT_TIMES: Record<string, number> = { 국어: 80, 수학: 100, 영어: 70, 한국사: 30, 통합사회: 30, 통합과학: 30, 사회탐구: 30, 과학탐구: 30, "제2외국어/한문": 40, 기타: 50 };
 const TIME_OPTIONS = [30, 40, 50, 70, 80, 100];
 const INITIAL = { title: "", subject: "국어", gradingSystem: "5", grade: "", date: "", score: "", usedMinutes: "", totalMinutes: "80" };
+const today = () => new Date().toLocaleDateString("en-CA");
 
 export default function RecordsPage() {
   const { user, addExam } = useApp();
@@ -17,7 +18,7 @@ export default function RecordsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setForm((current) => ({ ...current, date: new Date().toLocaleDateString("en-CA") }));
+    setForm((current) => ({ ...current, date: today() }));
   }, []);
 
   const update = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
@@ -33,8 +34,8 @@ export default function RecordsPage() {
     setSaving(true);
     setError(null);
     try {
-      await addExam({ title: form.title.trim() || `${form.subject} 모의고사`, subject: form.subject, gradingSystem, grade, date: form.date || new Date().toLocaleDateString("en-CA"), score, usedMinutes, totalMinutes });
-      setForm({ ...INITIAL, date: new Date().toLocaleDateString("en-CA") });
+      await addExam({ title: form.title.trim() || `${form.subject} 모의고사`, subject: form.subject, gradingSystem, grade, date: form.date || today(), score, usedMinutes, totalMinutes });
+      setForm({ ...INITIAL, date: today() });
     } catch { setError("기록을 저장하지 못했습니다."); }
     finally { setSaving(false); }
   };
