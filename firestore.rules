@@ -6,15 +6,44 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    function validGoal(value) {
+      return value is number && value >= 1 && value <= 100;
+    }
+
+    function validSubjectGoals(goals) {
+      return goals is map
+        && goals.keys().hasOnly([
+          '국어', '수학', '영어', '한국사', '통합사회', '통합과학',
+          '사회탐구', '과학탐구', '제2외국어/한문', '기타'
+        ])
+        && (!('국어' in goals) || validGoal(goals['국어']))
+        && (!('수학' in goals) || validGoal(goals['수학']))
+        && (!('영어' in goals) || validGoal(goals['영어']))
+        && (!('한국사' in goals) || validGoal(goals['한국사']))
+        && (!('통합사회' in goals) || validGoal(goals['통합사회']))
+        && (!('통합과학' in goals) || validGoal(goals['통합과학']))
+        && (!('사회탐구' in goals) || validGoal(goals['사회탐구']))
+        && (!('과학탐구' in goals) || validGoal(goals['과학탐구']))
+        && (!('제2외국어/한문' in goals) || validGoal(goals['제2외국어/한문']))
+        && (!('기타' in goals) || validGoal(goals['기타']));
+    }
+
     match /users/{userId}/exams/{examId} {
       allow read, delete: if owns(userId);
       allow create, update: if owns(userId)
         && request.resource.data.keys().hasOnly([
-          'title', 'date', 'score', 'usedMinutes', 'totalMinutes', 'createdAt'
+          'title', 'subject', 'gradingSystem', 'grade', 'date', 'score',
+          'usedMinutes', 'totalMinutes', 'createdAt'
         ])
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
         && request.resource.data.title.size() <= 80
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() > 0
+        && request.resource.data.gradingSystem in [5, 9]
+        && request.resource.data.grade is number
+        && request.resource.data.grade >= 1
+        && request.resource.data.grade <= request.resource.data.gradingSystem
         && request.resource.data.date is string
         && request.resource.data.score is number
         && request.resource.data.score >= 0
@@ -28,12 +57,16 @@ service cloud.firestore {
 
     match /users/{userId}/settings/{settingId} {
       allow read: if owns(userId);
-      allow create, update: if owns(userId)
-        && settingId == 'goals'
-        && request.resource.data.keys().hasOnly(['score', 'updatedAt'])
-        && request.resource.data.score is number
-        && request.resource.data.score >= 1
-        && request.resource.data.score <= 100;
+      allow create, update: if owns(userId) && (
+        (settingId == 'goals'
+          && request.resource.data.keys().hasOnly(['score', 'bySubject', 'updatedAt'])
+          && (!('score' in request.resource.data) || validGoal(request.resource.data.score))
+          && (!('bySubject' in request.resource.data) || validSubjectGoals(request.resource.data.bySubject)))
+        ||
+        (settingId == 'preferences'
+          && request.resource.data.keys().hasOnly(['gradingSystem', 'updatedAt'])
+          && request.resource.data.gradingSystem in [5, 9])
+      );
       allow delete: if false;
     }
   }
