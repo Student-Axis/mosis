@@ -34,7 +34,7 @@ export default function AnalysisPage() {
       </section>}
       <section className="content-card">
         <div className="section-heading"><div><span>CORRELATION</span><h2>풀이 시간 대비 점수</h2></div><strong className="large-stat">{analytics.correlation === null ? "—" : analytics.correlation.toFixed(2)}</strong></div>
-        {filteredRecords.length >= 2 ? <div className="scatter-chart"><span className="axis-title axis-score">점수</span><span className="axis-title axis-time">시간 비율</span>{filteredRecords.map((record) => { const ratio = Math.min(100, Math.round((record.usedMinutes / record.totalMinutes) * 100)); return <i key={record.id} title={`${record.title}: ${record.score}점, ${ratio}%`} style={{ left: `${ratio}%`, bottom: `${record.score}%` }} />; })}</div> : <EmptyState message="2회 이상 기록하면 분포를 확인할 수 있습니다" />}
+        {filteredRecords.length >= 2 ? <><div className="scatter-legend"><span><i />일반 기록</span><span><i className="outlier" />이상치</span></div><div className="scatter-chart"><span className="axis-title axis-score">점수</span><span className="axis-title axis-time">시간 비율</span>{filteredRecords.map((record) => { const ratio = Math.min(100, Math.round((record.usedMinutes / record.totalMinutes) * 100)); const isOutlier = analytics.outliers.some((outlier) => outlier.id === record.id); return <i className={isOutlier ? "outlier-point" : ""} key={record.id} title={`${record.title}: ${record.score}점, ${ratio}%`} style={{ left: `${ratio}%`, bottom: `${record.score}%` }}>{isOutlier && <b>{record.score}</b>}</i>; })}</div></> : <EmptyState message="2회 이상 기록하면 분포를 확인할 수 있습니다" />}
       </section>
       <section className="content-card">
         <div className="section-heading"><div><span>CONSISTENCY</span><h2>점수 추이 · 일관성</h2></div><div className="consistency"><small>표준편차</small><strong>{analytics.standardDeviation === null ? "—" : `${analytics.standardDeviation.toFixed(1)}점`}</strong></div></div>
@@ -47,7 +47,7 @@ export default function AnalysisPage() {
       </section>
       <section className="content-card">
         <div className="section-heading"><div><span>OUTLIERS</span><h2>이상치</h2></div><span className="count-badge">{analytics.outliers.length}개</span></div>
-        {filteredRecords.length ? <div className="outlier-list">{analytics.outliers.length ? analytics.outliers.map((record) => <div key={record.id}><Activity size={16} /><span><strong>{record.title}</strong><small>{record.reason}</small></span></div>) : <p>현재 통계 기준에서 발견된 이상치가 없습니다.</p>}</div> : <EmptyState message="기록 후 이상치를 탐지합니다" />}
+        {filteredRecords.length ? <div className="outlier-list">{analytics.outliers.length ? analytics.outliers.map((record) => <div key={record.id}><Activity size={16} /><span><strong>{record.title} · {record.score}점</strong><small>{record.reason} · 시간 {Math.round((record.usedMinutes / record.totalMinutes) * 100)}%</small></span></div>) : <p>현재 통계 기준에서 발견된 이상치가 없습니다.</p>}</div> : <EmptyState message="기록 후 이상치를 탐지합니다" />}
       </section>
     </>
   );

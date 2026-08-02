@@ -68,6 +68,13 @@ button { cursor: pointer; }
 .empty-chart { height: 145px; display: grid; place-items: center; align-content: center; gap: 8px; margin-top: 16px; border: 1px dashed #dde1da; border-radius: 13px; color: #a0a7a0; background: #fafbf9; font-size: 9px; }
 .scatter-chart { position: relative; height: 180px; margin: 27px 9px 16px 20px; border-left: 1px solid #daddd8; border-bottom: 1px solid #daddd8; background-image: linear-gradient(#f0f1ee 1px, transparent 1px), linear-gradient(90deg, #f0f1ee 1px, transparent 1px); background-size: 25% 25%; }
 .scatter-chart > i { position: absolute; width: 9px; height: 9px; border: 2px solid #fff; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px rgba(33,92,58,.15); transform: translate(-50%, 50%); }
+.scatter-chart > i.outlier-point { z-index: 2; width: 11px; height: 11px; background: #d9584f; box-shadow: 0 0 0 3px rgba(217,88,79,.18); }
+.scatter-chart > i > b { position: absolute; left: 50%; bottom: 15px; padding: 3px 5px; border-radius: 6px; background: #b9443d; color: #fff; font-size: 7px; font-style: normal; line-height: 1; transform: translateX(-50%); }
+.scatter-chart > i > b:after { content: ""; position: absolute; left: 50%; top: 100%; border: 3px solid transparent; border-top-color: #b9443d; transform: translateX(-50%); }
+.scatter-legend { display: flex; justify-content: flex-end; gap: 12px; margin-top: 14px; color: var(--muted); font-size: 7px; }
+.scatter-legend span { display: flex; align-items: center; gap: 5px; }
+.scatter-legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.scatter-legend i.outlier { background: #d9584f; }
 .axis-title { position: absolute; color: #909790; font-size: 7px; }
 .axis-score { left: -22px; top: -12px; }
 .axis-time { right: 0; bottom: -17px; }
