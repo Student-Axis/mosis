@@ -8,6 +8,7 @@ import { useApp } from "@/components/app-provider";
 const SUBJECTS = ["국어", "수학", "영어", "한국사", "통합사회", "통합과학", "사회탐구", "과학탐구", "제2외국어/한문", "기타"];
 const SUBJECT_TIMES: Record<string, number> = { 국어: 80, 수학: 100, 영어: 70, 한국사: 30, 통합사회: 30, 통합과학: 30, 사회탐구: 30, 과학탐구: 30, "제2외국어/한문": 40, 기타: 50 };
 const TIME_OPTIONS = [30, 40, 50, 70, 80, 100];
+const SUBJECT_SESSION_KEY = "mosis:selected-subject";
 const INITIAL = { title: "", subject: "국어", gradingSystem: "5", grade: "", date: "", score: "", usedMinutes: "80", totalMinutes: "80" };
 const today = () => new Date().toLocaleDateString("en-CA");
 
@@ -18,7 +19,14 @@ export default function RecordsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setForm((current) => ({ ...current, date: current.date || today(), gradingSystem: String(gradingSystem) }));
+    const savedSubject = sessionStorage.getItem(SUBJECT_SESSION_KEY);
+    const subject = savedSubject && SUBJECTS.includes(savedSubject) ? savedSubject : "국어";
+    const minutes = String(SUBJECT_TIMES[subject]);
+    setForm((current) => ({ ...current, subject, usedMinutes: minutes, totalMinutes: minutes, date: today() }));
+  }, []);
+
+  useEffect(() => {
+    setForm((current) => ({ ...current, gradingSystem: String(gradingSystem) }));
   }, [gradingSystem]);
 
   const update = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
@@ -35,7 +43,7 @@ export default function RecordsPage() {
     setError(null);
     try {
       await addExam({ title: form.title.trim() || `${form.subject} 모의고사`, subject: form.subject, gradingSystem, grade, date: form.date || today(), score, usedMinutes, totalMinutes });
-      setForm({ ...INITIAL, gradingSystem: String(gradingSystem), date: today() });
+      setForm({ ...INITIAL, subject: form.subject, gradingSystem: String(gradingSystem), usedMinutes: form.totalMinutes, totalMinutes: form.totalMinutes, date: today() });
     } catch { setError("기록을 저장하지 못했습니다."); }
     finally { setSaving(false); }
   };
@@ -46,7 +54,7 @@ export default function RecordsPage() {
       <Link className="records-link" href="/records/list"><ClipboardList size={18} /><span><strong>저장된 기록 보기</strong><small>기존 시험 기록을 확인하거나 삭제합니다.</small></span><ChevronRight size={16} /></Link>
       <form className="content-card record-form" onSubmit={submit}>
         <div className="section-heading"><div><span>QUICK RECORD</span><h2>시험 결과 입력</h2></div><Plus size={19} /></div>
-        <label>과목<select value={form.subject} onChange={(e) => { const minutes = String(SUBJECT_TIMES[e.target.value]); setForm((current) => ({ ...current, subject: e.target.value, usedMinutes: minutes, totalMinutes: minutes })); }}>{SUBJECTS.map((subject) => <option value={subject} key={subject}>{subject}</option>)}</select></label>
+        <label>과목<select value={form.subject} onChange={(e) => { const subject = e.target.value; const minutes = String(SUBJECT_TIMES[subject]); sessionStorage.setItem(SUBJECT_SESSION_KEY, subject); setForm((current) => ({ ...current, subject, usedMinutes: minutes, totalMinutes: minutes })); }}>{SUBJECTS.map((subject) => <option value={subject} key={subject}>{subject}</option>)}</select></label>
         <div className="input-cluster">
           <span>성적</span>
           <label>등급제<select value={form.gradingSystem} onChange={(e) => { const system = Number(e.target.value) as 5 | 9; setForm((current) => ({ ...current, gradingSystem: e.target.value, grade: "" })); void saveGradingSystem(system); }}><option value="5">5등급제</option><option value="9">9등급제</option></select></label>
