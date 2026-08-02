@@ -17,7 +17,11 @@ export default function AnalysisPage() {
   return (
     <>
       <header className="page-heading"><span>ANALYSIS</span><h1>상세 분석</h1><p>실제 기록에서 시간 효율과 성적 변동을 계산합니다.</p></header>
-      <label className="analysis-filter">분석 범위<select value={selectedSubject} onChange={(event) => setSelectedSubject(event.target.value)}><option value="전체">전체 과목</option>{subjects.map((subject) => <option value={subject} key={subject}>{subject}</option>)}</select><small>{selectedSubject === "전체" ? `${records.length}개 전체 기록` : `${selectedSubject} ${filteredRecords.length}개 기록`} 분석 중</small></label>
+      <section className="analysis-scope">
+        <div className="analysis-scope-toggle" aria-label="분석 범위 선택"><button className={selectedSubject === "전체" ? "active" : ""} type="button" onClick={() => setSelectedSubject("전체")}>전체</button><button className={selectedSubject !== "전체" ? "active" : ""} type="button" onClick={() => setSelectedSubject(subjects[0] ?? "전체")}>과목별</button></div>
+        {selectedSubject !== "전체" && <select aria-label="분석할 과목" value={selectedSubject} onChange={(event) => setSelectedSubject(event.target.value)}>{subjects.map((subject) => <option value={subject} key={subject}>{subject}</option>)}</select>}
+        <small>{selectedSubject === "전체" ? `${records.length}개 전체 기록` : `${selectedSubject} ${filteredRecords.length}개 기록`} 분석 중</small>
+      </section>
       <section className="analysis-summary">
         <article><Gauge size={17} /><span>평균 점수</span><strong>{analytics.averageScore === null ? "—" : `${analytics.averageScore.toFixed(1)}점`}</strong></article>
         <article><Award size={17} /><span>최고 점수</span><strong>{analytics.bestScore === null ? "—" : `${analytics.bestScore}점`}</strong></article>
