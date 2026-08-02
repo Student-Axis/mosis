@@ -169,6 +169,8 @@ button { cursor: pointer; }
 .record-form input, .record-form select, .goal-form input { width: 100%; height: 47px; padding: 0 12px; border: 1px solid #dfe3dd; border-radius: 11px; outline: 0; background: #fafbf9; color: var(--ink); font-size: 11px; }
 .record-form input:focus, .record-form select:focus, .goal-form input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(33,92,58,.08); }
 .grade-grid { grid-template-columns: repeat(2, 1fr); }
+.fixed-time { width: 100%; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border: 1px solid #dfe3dd; border-radius: 11px; background: #f0f3ee; color: var(--ink); font-size: 11px; }
+.fixed-time small { color: var(--muted); font-size: 8px; font-weight: 700; }
 .primary-button { width: 100%; min-height: 47px; display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 18px; border: 0; border-radius: 11px; background: var(--green); color: #fff; font-size: 10px; font-weight: 900; }
 .primary-button:disabled { opacity: .4; }
 .form-error { margin: 10px 0 0; color: #b44f45; font-size: 9px; }
