@@ -157,6 +157,13 @@ button { cursor: pointer; }
 .analysis-summary span { margin-top: 10px; color: var(--muted); font-size: 8px; }
 .analysis-summary strong { margin-top: 4px; font-size: 17px; letter-spacing: -.03em; }
 .subject-analysis-list { margin-top: 10px; }
+.subject-score-bars { display: grid; gap: 12px; margin-top: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.subject-score-bars > div { display: grid; grid-template-columns: 52px 1fr 32px; align-items: center; gap: 8px; }
+.subject-score-bars span, .subject-score-bars strong { font-size: 8px; }
+.subject-score-bars span { overflow: hidden; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.subject-score-bars strong { text-align: right; }
+.subject-score-bars i { height: 8px; overflow: hidden; border-radius: 99px; background: #edf0eb; }
+.subject-score-bars b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--green), #91b05f); }
 .subject-analysis-list article { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 1px; border-bottom: 1px solid var(--line); }
 .subject-analysis-list article:last-child { border-bottom: 0; }
 .subject-analysis-list article > span { text-align: right; }
