@@ -12,14 +12,14 @@ const INITIAL = { title: "", subject: "국어", gradingSystem: "5", grade: "", d
 const today = () => new Date().toLocaleDateString("en-CA");
 
 export default function RecordsPage() {
-  const { user, addExam } = useApp();
+  const { user, addExam, gradingSystem, saveGradingSystem } = useApp();
   const [form, setForm] = useState(INITIAL);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setForm((current) => ({ ...current, date: today() }));
-  }, []);
+    setForm((current) => ({ ...current, date: current.date || today(), gradingSystem: String(gradingSystem) }));
+  }, [gradingSystem]);
 
   const update = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
   const submit = async (event: FormEvent) => {
@@ -35,7 +35,7 @@ export default function RecordsPage() {
     setError(null);
     try {
       await addExam({ title: form.title.trim() || `${form.subject} 모의고사`, subject: form.subject, gradingSystem, grade, date: form.date || today(), score, usedMinutes, totalMinutes });
-      setForm({ ...INITIAL, date: today() });
+      setForm({ ...INITIAL, gradingSystem: String(gradingSystem), date: today() });
     } catch { setError("기록을 저장하지 못했습니다."); }
     finally { setSaving(false); }
   };
@@ -48,7 +48,7 @@ export default function RecordsPage() {
         <div className="section-heading"><div><span>QUICK RECORD</span><h2>시험 결과 입력</h2></div><Plus size={19} /></div>
         <label>과목<select value={form.subject} onChange={(e) => setForm((current) => ({ ...current, subject: e.target.value, totalMinutes: String(SUBJECT_TIMES[e.target.value]) }))}>{SUBJECTS.map((subject) => <option value={subject} key={subject}>{subject}</option>)}</select></label>
         <div className="form-grid grade-grid">
-          <label>등급제<select value={form.gradingSystem} onChange={(e) => setForm((current) => ({ ...current, gradingSystem: e.target.value, grade: "" }))}><option value="5">5등급제</option><option value="9">9등급제</option></select></label>
+          <label>등급제<select value={form.gradingSystem} onChange={(e) => { const system = Number(e.target.value) as 5 | 9; setForm((current) => ({ ...current, gradingSystem: e.target.value, grade: "" })); void saveGradingSystem(system); }}><option value="5">5등급제</option><option value="9">9등급제</option></select></label>
           <label>받은 등급<select value={form.grade} onChange={(e) => update("grade", e.target.value)} required><option value="">선택</option>{Array.from({ length: Number(form.gradingSystem) }, (_, index) => index + 1).map((grade) => <option value={grade} key={grade}>{grade}등급</option>)}</select></label>
         </div>
         <div className="form-grid"><label>점수<input type="number" min="0" max="100" inputMode="decimal" value={form.score} onChange={(e) => update("score", e.target.value)} placeholder="0–100" required /></label><label>푼 시간<input type="number" min="1" max={form.totalMinutes} inputMode="numeric" value={form.usedMinutes} onChange={(e) => update("usedMinutes", e.target.value)} placeholder={`최대 ${form.totalMinutes}분`} required /></label><label>전체 시간{form.subject === "기타" ? <select value={form.totalMinutes} onChange={(e) => update("totalMinutes", e.target.value)}>{TIME_OPTIONS.map((minutes) => <option value={minutes} key={minutes}>{minutes}분</option>)}</select> : <div className="fixed-time">{form.totalMinutes}분<small>과목 기준</small></div>}</label></div>
