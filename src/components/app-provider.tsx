@@ -4,9 +4,9 @@ import { createContext, ReactNode, useContext, useEffect, useState } from "react
 import { GoogleAuthProvider, onAuthStateChanged, signInAnonymously, signInWithPopup, signInWithRedirect, signOut, User } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
-import { getAI, getGenerativeModel, GoogleAIBackend } from "firebase/ai";
-import { auth, db, firebaseApp, firebaseReady } from "@/lib/firebase";
+import { auth, db, firebaseReady } from "@/lib/firebase";
 import { ExamRecord } from "@/lib/analytics";
+import { createRuleBasedFeedback } from "@/lib/feedback";
 
 export type NewExam = Omit<ExamRecord, "id">;
 
@@ -133,19 +133,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const requestAiFeedback = async () => {
-    if (!firebaseApp || records.length === 0) return;
+    if (records.length === 0) return;
     setAiLoading(true);
     setAiFeedback(null);
-    try {
-      const model = getGenerativeModel(getAI(firebaseApp, { backend: new GoogleAIBackend() }), { model: "gemini-3.5-flash" });
-      const data = records.slice(0, 12).map(({ title, date, score, usedMinutes, totalMinutes }) => ({ title, date, score, usedMinutes, totalMinutes }));
-      const result = await model.generateContent(`다음 모의고사 기록만 근거로 한국어 학습 피드백을 작성해줘. 핵심 진단, 잘한 점, 다음 행동을 각각 한 문장으로 작성하고 구체적 수치를 포함해. 과도한 확신 금지. 기록: ${JSON.stringify(data)}`);
-      setAiFeedback(result.response.text());
-    } catch {
-      setMessage("Firebase AI Logic과 App Check 설정을 확인해 주세요.");
-    } finally {
-      setAiLoading(false);
-    }
+    setAiFeedback(createRuleBasedFeedback(records, goalScore));
+    setAiLoading(false);
   };
 
   return (
