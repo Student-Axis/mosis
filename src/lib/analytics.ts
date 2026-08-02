@@ -1,6 +1,9 @@
 export type ExamRecord = {
   id: string;
   title: string;
+  subject?: string;
+  gradingSystem?: 5 | 9;
+  grade?: number;
   date: string;
   score: number;
   usedMinutes: number;
