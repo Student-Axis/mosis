@@ -36,6 +36,25 @@ export function calculateAnalytics(records: ExamRecord[]) {
   const deviation = standardDeviation(scores);
   const meanScore = records.length ? average(scores) : null;
   const meanRatio = records.length ? average(ratios) : null;
+  const recentScores = scores.slice(0, 3);
+  const previousScores = scores.slice(3, 6);
+  const trendDifference = previousScores.length
+    ? average(recentScores) - average(previousScores)
+    : null;
+  const subjectGroups = records.reduce<Record<string, ExamRecord[]>>((groups, record) => {
+    const subject = record.subject ?? "미분류";
+    groups[subject] = [...(groups[subject] ?? []), record];
+    return groups;
+  }, {});
+  const subjectStats = Object.entries(subjectGroups).map(([subject, items]) => ({
+    subject,
+    count: items.length,
+    averageScore: average(items.map((item) => item.score)),
+    averageTimeRatio: average(items.map((item) => (item.usedMinutes / item.totalMinutes) * 100)),
+    bestScore: Math.max(...items.map((item) => item.score)),
+    latestGrade: items[0].grade ?? null,
+    gradingSystem: items[0].gradingSystem ?? null,
+  })).sort((first, second) => second.averageScore - first.averageScore);
   const outliers = deviation && meanScore !== null && meanRatio !== null
     ? records.flatMap((record, index) => {
         const scoreZ = Math.abs((record.score - meanScore) / deviation);
@@ -60,6 +79,11 @@ export function calculateAnalytics(records: ExamRecord[]) {
   });
 
   return {
+    averageScore: meanScore,
+    bestScore: records.length ? Math.max(...scores) : null,
+    averageTimeRatio: meanRatio,
+    trendDifference,
+    subjectStats,
     latestTimeRatio: records[0] ? Math.round(ratios[0]) : null,
     standardDeviation: deviation,
     correlation: pearson(ratios, scores),
