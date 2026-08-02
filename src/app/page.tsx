@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ClipboardPlus, Target } from "lucide-react";
+import { ArrowRight, ClipboardList, ClipboardPlus, Target } from "lucide-react";
 import { useApp } from "@/components/app-provider";
 
 export default function DashboardPage() {
@@ -38,6 +38,7 @@ export default function DashboardPage() {
 
       <section className="home-shortcuts">
         <Link href="/records"><ClipboardPlus size={18} /><span><strong>시험 기록</strong><small>새 결과 입력하기</small></span><ArrowRight size={15} /></Link>
+        <Link href="/records/list"><ClipboardList size={18} /><span><strong>저장된 기록</strong><small>{records.length ? `${records.length}개 기록 보기` : "기록 목록 확인하기"}</small></span><ArrowRight size={15} /></Link>
         <Link href="/goals"><Target size={18} /><span><strong>나의 목표</strong><small>{goalScore ? `${goalScore}점 목표` : "목표 설정하기"}</small></span><ArrowRight size={15} /></Link>
       </section>
     </>
