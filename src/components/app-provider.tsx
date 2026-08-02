@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
-import { GoogleAuthProvider, onAuthStateChanged, signInAnonymously, signInWithPopup, signInWithRedirect, signOut, User } from "firebase/auth";
+import { browserLocalPersistence, GoogleAuthProvider, onAuthStateChanged, setPersistence, signInAnonymously, signInWithPopup, signOut, User } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db, firebaseReady } from "@/lib/firebase";
@@ -46,6 +46,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    void setPersistence(auth, browserLocalPersistence).catch(() => {
+      setMessage("로그인 유지 설정을 적용하지 못했습니다.");
+    });
+
     let stopRecords: (() => void) | undefined;
     let stopGoals: (() => void) | undefined;
     const stopAuth = onAuthStateChanged(auth, (currentUser) => {
@@ -86,13 +90,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     try {
-      if (window.matchMedia("(max-width: 700px)").matches) await signInWithRedirect(auth, provider);
-      else await signInWithPopup(auth, provider);
+      await setPersistence(auth, browserLocalPersistence);
+      await signInWithPopup(auth, provider);
     } catch (error) {
       const code = error instanceof FirebaseError ? error.code : "unknown";
       if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
       if (code === "auth/popup-blocked") {
-        await signInWithRedirect(auth, provider);
+        setMessage("로그인 팝업이 차단되었습니다. 브라우저에서 팝업을 허용한 뒤 다시 시도해 주세요.");
         return;
       }
       setMessage(`Google 로그인을 완료하지 못했습니다. (${code})`);
@@ -108,6 +112,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loginAnonymously = async () => {
     if (!auth) return;
     try {
+      await setPersistence(auth, browserLocalPersistence);
       await signInAnonymously(auth);
     } catch {
       setMessage("익명 로그인을 시작하지 못했습니다. Firebase 인증 설정을 확인해 주세요.");
