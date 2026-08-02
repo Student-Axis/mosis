@@ -187,6 +187,11 @@ button { cursor: pointer; }
 .record-form input, .record-form select, .goal-form input { width: 100%; height: 47px; padding: 0 12px; border: 1px solid #dfe3dd; border-radius: 11px; outline: 0; background: #fafbf9; color: var(--ink); font-size: 11px; }
 .record-form input:focus, .record-form select:focus, .goal-form input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(33,92,58,.08); }
 .grade-grid { grid-template-columns: repeat(2, 1fr); }
+.input-cluster { margin-top: 16px; padding: 13px; border: 1px solid var(--line); border-radius: 14px; background: #fafbf9; }
+.input-cluster > span { color: var(--green); font-size: 9px; font-weight: 900; }
+.input-cluster > label:first-of-type { margin-top: 10px; }
+.paired-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.input-cluster .fixed-time { background: #edf1eb; }
 .fixed-time { width: 100%; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border: 1px solid #dfe3dd; border-radius: 11px; background: #f0f3ee; color: var(--ink); font-size: 11px; }
 .fixed-time small { color: var(--muted); font-size: 8px; font-weight: 700; }
 .optional-fields { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); }
@@ -264,6 +269,7 @@ button { cursor: pointer; }
   .metric-card { min-height: 119px; padding: 13px; }
   .content-card { padding: 16px; }
   .form-grid { grid-template-columns: 1fr; gap: 0; }
+  .paired-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .goal-hero { grid-template-columns: 105px 1fr; gap: 14px; padding-inline: 14px; }
   .goal-ring { width: 96px; height: 96px; }
   .goal-ring:before { width: 73px; height: 73px; }
