@@ -19,7 +19,7 @@ export default function RecordListPage() {
             {records.map((record) => (
               <article className="record-row" key={record.id}>
                 <div className="score-chip">{record.score}</div>
-                <div><strong>{record.title}</strong><span>{record.subject ? `${record.subject} · ` : ""}{record.grade && record.gradingSystem ? `${record.grade}등급(${record.gradingSystem}등급제) · ` : ""}{record.date} · {record.usedMinutes}/{record.totalMinutes}분</span></div>
+                <div><strong>{record.title}</strong><span>{record.subject ? `${record.subject} · ` : ""}{record.grade && record.gradingSystem ? `${record.grade}등급(${record.gradingSystem}등급제) · ` : record.rank ? `${record.rank}등 · ` : ""}{record.date} · {record.usedMinutes}/{record.totalMinutes}분</span></div>
                 <button type="button" aria-label={`${record.title} 삭제`} onClick={() => removeExam(record.id)}><Trash2 size={16} /></button>
               </article>
             ))}

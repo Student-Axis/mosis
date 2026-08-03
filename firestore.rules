@@ -13,26 +13,59 @@ service cloud.firestore {
     function validSubjectGoals(goals) {
       return goals is map
         && goals.keys().hasOnly([
-          '국어', '수학', '영어', '한국사', '통합사회', '통합과학',
-          '사회탐구', '과학탐구', '제2외국어/한문', '기타'
+          '국어', '수학', '수학 하프 모의고사', '영어', '한국사', '통합사회', '통합과학',
+          '사회탐구', '과학탐구', '선택과목Ⅰ', '선택과목Ⅱ', '제2외국어/한문', '기타'
         ])
         && (!('국어' in goals) || validGoal(goals['국어']))
         && (!('수학' in goals) || validGoal(goals['수학']))
+        && (!('수학 하프 모의고사' in goals) || validGoal(goals['수학 하프 모의고사']))
         && (!('영어' in goals) || validGoal(goals['영어']))
         && (!('한국사' in goals) || validGoal(goals['한국사']))
         && (!('통합사회' in goals) || validGoal(goals['통합사회']))
         && (!('통합과학' in goals) || validGoal(goals['통합과학']))
         && (!('사회탐구' in goals) || validGoal(goals['사회탐구']))
         && (!('과학탐구' in goals) || validGoal(goals['과학탐구']))
+        && (!('선택과목Ⅰ' in goals) || validGoal(goals['선택과목Ⅰ']))
+        && (!('선택과목Ⅱ' in goals) || validGoal(goals['선택과목Ⅱ']))
         && (!('제2외국어/한문' in goals) || validGoal(goals['제2외국어/한문']))
         && (!('기타' in goals) || validGoal(goals['기타']));
+    }
+
+    function validGoalGrade(value) {
+      return value is map
+        && value.keys().hasOnly(['gradingSystem', 'grade'])
+        && value.gradingSystem in [5, 9]
+        && value.grade is number
+        && value.grade >= 1
+        && value.grade <= value.gradingSystem;
+    }
+
+    function validSubjectGoalGrades(grades) {
+      return grades is map
+        && grades.keys().hasOnly([
+          '국어', '수학', '수학 하프 모의고사', '영어', '한국사', '통합사회', '통합과학',
+          '사회탐구', '과학탐구', '선택과목Ⅰ', '선택과목Ⅱ', '제2외국어/한문', '기타'
+        ])
+        && (!('국어' in grades) || validGoalGrade(grades['국어']))
+        && (!('수학' in grades) || validGoalGrade(grades['수학']))
+        && (!('수학 하프 모의고사' in grades) || validGoalGrade(grades['수학 하프 모의고사']))
+        && (!('영어' in grades) || validGoalGrade(grades['영어']))
+        && (!('한국사' in grades) || validGoalGrade(grades['한국사']))
+        && (!('통합사회' in grades) || validGoalGrade(grades['통합사회']))
+        && (!('통합과학' in grades) || validGoalGrade(grades['통합과학']))
+        && (!('사회탐구' in grades) || validGoalGrade(grades['사회탐구']))
+        && (!('과학탐구' in grades) || validGoalGrade(grades['과학탐구']))
+        && (!('선택과목Ⅰ' in grades) || validGoalGrade(grades['선택과목Ⅰ']))
+        && (!('선택과목Ⅱ' in grades) || validGoalGrade(grades['선택과목Ⅱ']))
+        && (!('제2외국어/한문' in grades) || validGoalGrade(grades['제2외국어/한문']))
+        && (!('기타' in grades) || validGoalGrade(grades['기타']));
     }
 
     match /users/{userId}/exams/{examId} {
       allow read, delete: if owns(userId);
       allow create, update: if owns(userId)
         && request.resource.data.keys().hasOnly([
-          'title', 'subject', 'gradingSystem', 'grade', 'date', 'score',
+          'title', 'subject', 'resultType', 'gradingSystem', 'grade', 'rank', 'date', 'score',
           'usedMinutes', 'totalMinutes', 'createdAt'
         ])
         && request.resource.data.title is string
@@ -40,10 +73,28 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 80
         && request.resource.data.subject is string
         && request.resource.data.subject.size() > 0
-        && request.resource.data.gradingSystem in [5, 9]
-        && request.resource.data.grade is number
-        && request.resource.data.grade >= 1
-        && request.resource.data.grade <= request.resource.data.gradingSystem
+        && request.resource.data.resultType in ['grade', 'rank', 'none']
+        && (request.resource.data.subject == '기타' || request.resource.data.resultType == 'grade')
+        && (
+          (request.resource.data.resultType == 'grade'
+            && request.resource.data.gradingSystem in [5, 9]
+            && request.resource.data.grade is number
+            && request.resource.data.grade >= 1
+            && request.resource.data.grade <= request.resource.data.gradingSystem
+            && !('rank' in request.resource.data))
+          ||
+          (request.resource.data.resultType == 'rank'
+            && request.resource.data.rank is number
+            && request.resource.data.rank >= 1
+            && request.resource.data.rank % 1 == 0
+            && !('gradingSystem' in request.resource.data)
+            && !('grade' in request.resource.data))
+          ||
+          (request.resource.data.resultType == 'none'
+            && !('gradingSystem' in request.resource.data)
+            && !('grade' in request.resource.data)
+            && !('rank' in request.resource.data))
+        )
         && request.resource.data.date is string
         && request.resource.data.score is number
         && request.resource.data.score >= 0
@@ -59,9 +110,10 @@ service cloud.firestore {
       allow read: if owns(userId);
       allow create, update: if owns(userId) && (
         (settingId == 'goals'
-          && request.resource.data.keys().hasOnly(['score', 'bySubject', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['score', 'bySubject', 'gradesBySubject', 'updatedAt'])
           && (!('score' in request.resource.data) || validGoal(request.resource.data.score))
-          && (!('bySubject' in request.resource.data) || validSubjectGoals(request.resource.data.bySubject)))
+          && (!('bySubject' in request.resource.data) || validSubjectGoals(request.resource.data.bySubject))
+          && (!('gradesBySubject' in request.resource.data) || validSubjectGoalGrades(request.resource.data.gradesBySubject)))
         ||
         (settingId == 'preferences'
           && request.resource.data.keys().hasOnly(['gradingSystem', 'updatedAt'])
