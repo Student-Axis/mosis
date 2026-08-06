@@ -9,6 +9,15 @@ import { ExamRecord } from "@/lib/analytics";
 import { createRuleBasedFeedback } from "@/lib/feedback";
 
 export type NewExam = Omit<ExamRecord, "id">;
+type StoredExam = Omit<ExamRecord, "id"> & {
+  createdAt?: { toMillis?: () => number; seconds?: number };
+};
+
+function createdAtMillis(createdAt: StoredExam["createdAt"]) {
+  if (!createdAt) return 0;
+  if (typeof createdAt.toMillis === "function") return createdAt.toMillis();
+  return typeof createdAt.seconds === "number" ? createdAt.seconds * 1000 : 0;
+}
 export type GoalGrade = { gradingSystem: 5 | 9; grade: number };
 
 type AppContextValue = {
@@ -79,7 +88,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setUser(currentUser);
       const examsQuery = query(collection(db!, "users", currentUser.uid, "exams"), orderBy("date", "desc"));
       stopRecords = onSnapshot(examsQuery, (snapshot) => {
-        setRecords(snapshot.docs.map((item) => ({ id: item.id, ...(item.data() as Omit<ExamRecord, "id">) })));
+        const sortedRecords = snapshot.docs
+          .map((item, index) => ({ id: item.id, index, ...(item.data() as StoredExam) }))
+          .sort((first, second) => {
+            const dateDifference = Date.parse(`${second.date}T00:00:00Z`) - Date.parse(`${first.date}T00:00:00Z`);
+            if (dateDifference) return dateDifference;
+            return createdAtMillis(second.createdAt) - createdAtMillis(first.createdAt) || first.index - second.index;
+          })
+          .map((storedRecord) => {
+            const { createdAt, index, ...record } = storedRecord;
+            void createdAt;
+            void index;
+            return record;
+          });
+        setRecords(sortedRecords);
         setLoading(false);
       }, () => {
         setMessage("시험 기록을 불러오지 못했습니다.");

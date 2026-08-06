@@ -16,6 +16,7 @@ export type ExamRecord = {
   score: number;
   usedMinutes: number;
   totalMinutes: number;
+  category?: string;
   wrongReasons?: WrongReasonCounts;
 };
 
@@ -161,6 +162,21 @@ export function calculateAnalytics(records: ExamRecord[]) {
   });
   const maxDensity = Math.max(1, ...rawDensity.map((point) => point.density));
   const scoreDensity = rawDensity.map((point) => ({ score: point.score, percent: (point.density / maxDensity) * 100 }));
+  const wrongReasonStats = WRONG_REASONS.map((reason) => ({
+    reason,
+    count: records.reduce((sum, record) => sum + (record.wrongReasons?.[reason] ?? 0), 0),
+  }));
+  const totalWrongReasons = wrongReasonStats.reduce((sum, item) => sum + item.count, 0);
+  const wrongReasonBreakdown = wrongReasonStats.map((item) => ({
+    ...item,
+    share: totalWrongReasons ? (item.count / totalWrongReasons) * 100 : 0,
+  }));
+  const dominantWrongReason = totalWrongReasons
+    ? [...wrongReasonBreakdown].sort((first, second) => second.count - first.count)[0]
+    : null;
+  const mistakeAndReadingCount = wrongReasonStats
+    .filter((item) => item.reason === "실수" || item.reason === "문제 파악/읽기")
+    .reduce((sum, item) => sum + item.count, 0);
 
   return {
     averageScore: meanScore,
@@ -173,6 +189,11 @@ export function calculateAnalytics(records: ExamRecord[]) {
     correlation: pearson(ratios, scores),
     distribution,
     scoreDensity,
+    totalWrongReasons,
+    wrongReasonBreakdown,
+    dominantWrongReason,
+    mistakeAndReadingCount,
+    mistakeAndReadingShare: totalWrongReasons ? (mistakeAndReadingCount / totalWrongReasons) * 100 : null,
     outliers,
     consistencyLabel: deviation === null
       ? "일관성 분석에는 2회 이상 기록이 필요합니다."

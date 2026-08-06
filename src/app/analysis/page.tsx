@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { EmptyState } from "@/components/empty-state";
-import { calculateAnalytics, estimateQuestionDeviation, formatDate } from "@/lib/analytics";
-import { getSubjectMaxScore, isOverallComparisonSubject, KOREAN_SECTION_SUBJECTS, normalizeSubjectScore } from "@/lib/subjects";
+import { calculateAnalytics, estimateQuestionDeviation, type ExamRecord, formatDate } from "@/lib/analytics";
+import { getSubjectMaxScore, isOverallComparisonSubject, KOREAN_LITERATURE_CATEGORIES, KOREAN_LITERATURE_SET_SUBJECT, KOREAN_READING_CATEGORIES, KOREAN_READING_SET_SUBJECT, KOREAN_SECTION_SUBJECTS, KOREAN_SET_SUBJECTS, normalizeSubjectScore } from "@/lib/subjects";
 
 const CHART_COLORS = ["#3976c5", "#77a35b", "#e6a34a", "#9569c8", "#d76565", "#4ba6a6", "#8b7658"];
 
@@ -19,12 +19,45 @@ function percentile(values: number[], ratio: number) {
   return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
 }
 
+function KoreanCategoryRadar({ title, subject, categories, records }: { title: string; subject: string; categories: readonly string[]; records: ExamRecord[] }) {
+  const maxScore = getSubjectMaxScore(subject);
+  const stats = categories.map((category) => {
+    const categoryRecords = records.filter((record) => record.subject === subject && record.category === category);
+    const averageScore = categoryRecords.length ? categoryRecords.reduce((sum, record) => sum + record.score, 0) / categoryRecords.length : null;
+    return { category, count: categoryRecords.length, averageScore, normalizedScore: averageScore === null ? 0 : (averageScore / maxScore) * 100 };
+  });
+  const recordCount = stats.reduce((sum, item) => sum + item.count, 0);
+  const point = (index: number, value: number, radius = 34) => {
+    const angle = -Math.PI / 2 + (index / categories.length) * Math.PI * 2;
+    const distance = radius * (value / 100);
+    return { x: 50 + Math.cos(angle) * distance, y: 50 + Math.sin(angle) * distance };
+  };
+  const polygon = stats.map((item, index) => { const position = point(index, item.normalizedScore); return `${position.x},${position.y}`; }).join(" ");
+
+  return <section className="content-card">
+    <div className="section-heading"><div><span>KOREAN CATEGORY RADAR</span><h2>{title}</h2></div><span className="count-badge">{recordCount}세트</span></div>
+    {recordCount ? <div className="radar-chart">
+      <svg viewBox="0 0 100 100" role="img" aria-label={`${title} 카테고리별 평균 점수 레이더 차트`}>
+        {[20, 40, 60, 80, 100].map((level) => <polygon className="radar-grid" key={level} points={stats.map((_, index) => { const position = point(index, level); return `${position.x},${position.y}`; }).join(" ")} />)}
+        {stats.map((item, index) => { const edge = point(index, 100); return <line className="radar-axis" key={item.category} x1="50" y1="50" x2={edge.x} y2={edge.y} />; })}
+        <polygon className="radar-data" points={polygon} />
+        {stats.map((item, index) => { const position = point(index, item.normalizedScore); return <circle className="radar-point" key={item.category} cx={position.x} cy={position.y} r="1.25"><title>#{item.category} 평균 {item.averageScore === null ? "기록 없음" : `${item.averageScore.toFixed(1)}/${maxScore}점`}</title></circle>; })}
+        {stats.map((item, index) => { const label = point(index, 100, 42); const anchor = label.x > 53 ? "start" : label.x < 47 ? "end" : "middle"; return <text className="radar-label" key={item.category} x={label.x} y={label.y} textAnchor={anchor} dominantBaseline="middle">#{item.category}</text>; })}
+      </svg>
+      <div className="radar-values">{stats.map((item) => <span key={item.category}><i />#{item.category}<strong>{item.averageScore === null ? "기록 없음" : `${item.averageScore.toFixed(1)}/${maxScore}`}</strong></span>)}</div>
+      <p>카테고리별 1세트 평균 점수를 {maxScore}점 만점 비율로 비교합니다.</p>
+    </div> : <EmptyState message={`${subject} 기록을 추가하면 카테고리 레이더를 확인할 수 있습니다`} />}
+  </section>;
+}
+
 export default function AnalysisPage() {
   const { records, goalScores, goalGrades } = useApp();
   const [selectedSubject, setSelectedSubject] = useState("전체");
   const subjects = useMemo(() => {
-    const recordedSubjects = new Set(records.map((record) => record.subject ?? "미분류"));
-    if (records.some((record) => KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number]))) recordedSubjects.add("국어");
+    const recordedSubjects = new Set(records
+      .filter((record) => !KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number]) && !KOREAN_SET_SUBJECTS.includes(record.subject as (typeof KOREAN_SET_SUBJECTS)[number]))
+      .map((record) => record.subject ?? "미분류"));
+    if (records.some((record) => KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number]) || KOREAN_SET_SUBJECTS.includes(record.subject as (typeof KOREAN_SET_SUBJECTS)[number]))) recordedSubjects.add("국어");
     return Array.from(recordedSubjects);
   }, [records]);
   const overallRecords = useMemo(() => records.filter((record) => isOverallComparisonSubject(record.subject)), [records]);
@@ -154,6 +187,32 @@ export default function AnalysisPage() {
         <article><Clock3 size={17} /><span>평균 시간 사용</span><strong>{analytics.averageTimeRatio === null ? "—" : `${analytics.averageTimeRatio.toFixed(0)}%`}</strong></article>
         <article><TrendingUp size={17} /><span>최근 상승폭</span><strong>{analytics.trendDifference === null ? "—" : `${analytics.trendDifference > 0 ? "+" : ""}${analytics.trendDifference.toFixed(1)}점`}</strong></article>
       </section>}
+      <section className="content-card">
+        <div className="section-heading"><div><span>WRONG ANSWER ANALYSIS</span><h2>틀린 이유 분석</h2></div><span className="count-badge">오답 {analytics.totalWrongReasons}건</span></div>
+        {analytics.totalWrongReasons ? <>
+          <div className="wrong-analysis-highlight">
+            <article>
+              <small>평균 시간 사용</small>
+              <strong>{analytics.averageTimeRatio?.toFixed(0) ?? "—"}%</strong>
+              <span>제한 시간 대비 사용 비율</span>
+            </article>
+            <article>
+              <small>실수·문제 파악 비율</small>
+              <strong>{analytics.mistakeAndReadingShare?.toFixed(0) ?? "—"}%</strong>
+              <span>{analytics.mistakeAndReadingCount}/{analytics.totalWrongReasons}건</span>
+            </article>
+            <article className="dominant">
+              <small>가장 큰 감점 원인</small>
+              <strong>{analytics.dominantWrongReason?.reason ?? "—"}</strong>
+              <span>{analytics.dominantWrongReason?.count ?? 0}건 · {analytics.dominantWrongReason?.share.toFixed(0) ?? 0}%</span>
+            </article>
+          </div>
+          <div className="wrong-reason-breakdown">{analytics.wrongReasonBreakdown.map((item) => <div key={item.reason}>
+            <span>{item.reason}</span><i><b style={{ width: `${item.share}%` }} /></i><strong>{item.count}건 · {item.share.toFixed(0)}%</strong>
+          </div>)}</div>
+          <p className="analysis-note">시간 사용률과 오답 사유 비율을 함께 비교합니다. 문항별 배점 정보가 없어 감점 원인은 오답 건수 기준으로 계산합니다.</p>
+        </> : <EmptyState message="시험 기록에서 틀린 이유를 입력하면 오답 원인별 비율을 분석합니다" />}
+      </section>
       {selectedSubject !== "전체" && <section className="content-card">
         <div className="section-heading"><div><span>TARGET PERFORMANCE</span><h2>목표 대비 성과</h2></div><Target size={19} /></div>
         {selectedGoalScore !== null ? <>
@@ -262,6 +321,8 @@ export default function AnalysisPage() {
           <p>영역별 원점수는 그대로 표시하고, 레이더 위치는 각 영역 만점 비율로 비교합니다.</p>
         </div> : <EmptyState message="국어 선택과목·독서·문학 중 한 영역 이상 기록하면 레이더를 확인할 수 있습니다" />}
       </section>}
+      {selectedSubject === "국어" && <KoreanCategoryRadar title="국어 독서 카테고리" subject={KOREAN_READING_SET_SUBJECT} categories={KOREAN_READING_CATEGORIES} records={records} />}
+      {selectedSubject === "국어" && <KoreanCategoryRadar title="국어 문학 카테고리" subject={KOREAN_LITERATURE_SET_SUBJECT} categories={KOREAN_LITERATURE_CATEGORIES} records={records} />}
       {selectedSubject !== "전체" && <section className="content-card">
         <div className="section-heading"><div><span>CORRELATION</span><h2>풀이 시간 대비 점수</h2></div><strong className="large-stat">{analytics.correlation === null ? "—" : analytics.correlation.toFixed(2)}</strong></div>
         {filteredRecords.length >= 2 ? <><div className="scatter-legend"><span><i />일반 기록</span><span><i className="outlier" />이상치</span></div><div className="scatter-chart"><span className="axis-title axis-score">점수</span><span className="axis-title axis-time">시간 비율</span>{filteredRecords.map((record) => { const ratio = Math.min(100, Math.round((record.usedMinutes / record.totalMinutes) * 100)); const isOutlier = analytics.outliers.some((outlier) => outlier.id === record.id); return <i className={isOutlier ? "outlier-point" : ""} key={record.id} title={`${record.title}: ${record.score}점, ${ratio}%`} style={{ left: `${ratio}%`, bottom: `${record.score}%` }}>{isOutlier && <b>{record.score}</b>}</i>; })}</div></> : <EmptyState message="2회 이상 기록하면 분포를 확인할 수 있습니다" />}
