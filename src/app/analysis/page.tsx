@@ -197,7 +197,7 @@ export default function AnalysisPage() {
               <span>제한 시간 대비 사용 비율</span>
             </article>
             <article>
-              <small>실수·문제 파악 비율</small>
+              <small>실수·오독·문제 파악 비율</small>
               <strong>{analytics.mistakeAndReadingShare?.toFixed(0) ?? "—"}%</strong>
               <span>{analytics.mistakeAndReadingCount}/{analytics.totalWrongReasons}건</span>
             </article>

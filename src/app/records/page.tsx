@@ -58,7 +58,7 @@ export default function RecordsPage() {
         : resultType === "rank"
           ? { resultType: "rank" as const, rank }
           : { resultType: "none" as const };
-      await addExam({ title: form.title.trim() || `${form.subject} ${form.category ? `#${form.category}` : ""}`.trim(), subject: form.subject, category: form.category || undefined, ...result, date: form.date || today(), score, usedMinutes, totalMinutes, wrongReasons });
+      await addExam({ title: form.title.trim() || `${form.subject} ${form.category ? `#${form.category}` : ""}`.trim(), subject: form.subject, ...(form.category ? { category: form.category } : {}), ...result, date: form.date || today(), score, usedMinutes, totalMinutes, wrongReasons });
       setForm({ ...INITIAL, subject: form.subject, category: form.category, gradingSystem: String(gradingSystem), resultType, usedMinutes: form.totalMinutes, totalMinutes: form.totalMinutes, date: today() });
       setWrongReasons(createWrongReasonCounts());
     } catch { setError("기록을 저장하지 못했습니다."); }

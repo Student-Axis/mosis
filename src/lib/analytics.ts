@@ -1,8 +1,9 @@
 import { getSubjectMaxScore, normalizeSubjectScore } from "@/lib/subjects";
 
-export const WRONG_REASONS = ["실수", "발상", "개념", "문제 파악/읽기", "시간 부족"] as const;
+export const WRONG_REASONS = ["실수", "오독", "발상", "개념", "문제 파악", "자료/힌트해석", "시간 부족"] as const;
 export type WrongReason = (typeof WRONG_REASONS)[number];
 export type WrongReasonCounts = Record<WrongReason, number>;
+type StoredWrongReasonCounts = Partial<WrongReasonCounts> & { "문제 파악/읽기"?: number };
 
 export type ExamRecord = {
   id: string;
@@ -17,7 +18,14 @@ export type ExamRecord = {
   usedMinutes: number;
   totalMinutes: number;
   category?: string;
-  wrongReasons?: WrongReasonCounts;
+  wrongReasons?: StoredWrongReasonCounts;
+};
+
+export const getWrongReasonCount = (record: ExamRecord, reason: WrongReason) => {
+  const currentCount = record.wrongReasons?.[reason] ?? 0;
+  return reason === "문제 파악"
+    ? currentCount + (record.wrongReasons?.["문제 파악/읽기"] ?? 0)
+    : currentCount;
 };
 
 const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -164,7 +172,7 @@ export function calculateAnalytics(records: ExamRecord[]) {
   const scoreDensity = rawDensity.map((point) => ({ score: point.score, percent: (point.density / maxDensity) * 100 }));
   const wrongReasonStats = WRONG_REASONS.map((reason) => ({
     reason,
-    count: records.reduce((sum, record) => sum + (record.wrongReasons?.[reason] ?? 0), 0),
+    count: records.reduce((sum, record) => sum + getWrongReasonCount(record, reason), 0),
   }));
   const totalWrongReasons = wrongReasonStats.reduce((sum, item) => sum + item.count, 0);
   const wrongReasonBreakdown = wrongReasonStats.map((item) => ({
@@ -175,7 +183,7 @@ export function calculateAnalytics(records: ExamRecord[]) {
     ? [...wrongReasonBreakdown].sort((first, second) => second.count - first.count)[0]
     : null;
   const mistakeAndReadingCount = wrongReasonStats
-    .filter((item) => item.reason === "실수" || item.reason === "문제 파악/읽기")
+    .filter((item) => item.reason === "실수" || item.reason === "오독" || item.reason === "문제 파악")
     .reduce((sum, item) => sum + item.count, 0);
 
   return {
