@@ -1,5 +1,9 @@
 import { getSubjectMaxScore, normalizeSubjectScore } from "@/lib/subjects";
 
+export const WRONG_REASONS = ["실수", "발상", "개념", "문제 파악/읽기", "시간 부족"] as const;
+export type WrongReason = (typeof WRONG_REASONS)[number];
+export type WrongReasonCounts = Record<WrongReason, number>;
+
 export type ExamRecord = {
   id: string;
   title: string;
@@ -12,6 +16,7 @@ export type ExamRecord = {
   score: number;
   usedMinutes: number;
   totalMinutes: number;
+  wrongReasons?: WrongReasonCounts;
 };
 
 const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -37,6 +42,9 @@ const QUESTION_POINTS: Record<string, { min: number; max: number; basis: string 
   수학: { min: 4, max: 4, basis: "4점 문항 기준" },
   "수학 하프 모의고사": { min: 4, max: 4, basis: "고난도 4점 문항 기준" },
   영어: { min: 2, max: 3, basis: "2·3점 문항 기준" },
+  한국사: { min: 2, max: 3, basis: "2·3점 문항 기준" },
+  "선택과목Ⅰ": { min: 2, max: 3, basis: "2·3점 문항 기준" },
+  "선택과목Ⅱ": { min: 2, max: 3, basis: "2·3점 문항 기준" },
 };
 
 export function estimateQuestionDeviation(subject: string, deviation: number | null) {

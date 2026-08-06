@@ -30,7 +30,7 @@ type AppContextValue = {
   removeExam: (id: string) => Promise<void>;
   saveGoal: (subject: string, score: number, goalGrade: GoalGrade) => Promise<void>;
   saveGradingSystem: (system: 5 | 9) => Promise<void>;
-  requestAiFeedback: () => Promise<void>;
+  requestAiFeedback: (subject?: string) => Promise<void>;
   clearMessage: () => void;
 };
 
@@ -180,11 +180,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const requestAiFeedback = async () => {
-    if (records.length === 0) return;
+  const requestAiFeedback = async (subject?: string) => {
+    const feedbackRecords = subject && subject !== "전체"
+      ? records.filter((record) => (record.subject ?? "미분류") === subject)
+      : records;
+    if (feedbackRecords.length === 0) return;
     setAiLoading(true);
     setAiFeedback(null);
-    setAiFeedback(createRuleBasedFeedback(records, goalScore));
+    const feedbackGoal = subject && subject !== "전체" ? goalScores[subject] ?? null : goalScore;
+    setAiFeedback(createRuleBasedFeedback(feedbackRecords, feedbackGoal));
     setAiLoading(false);
   };
 

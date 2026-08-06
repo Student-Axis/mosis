@@ -4,16 +4,19 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, ClipboardList, Plus } from "lucide-react";
 import { useApp } from "@/components/app-provider";
+import { WRONG_REASONS, type WrongReasonCounts } from "@/lib/analytics";
 import { getSubjectMaxScore, SUBJECTS_BY_GRADING_SYSTEM, SUBJECT_TIMES } from "@/lib/subjects";
 
 const TIME_OPTIONS = [30, 40, 50, 70, 80, 100];
 const SUBJECT_SESSION_KEY = "mosis:selected-subject";
 const INITIAL = { title: "", subject: "국어", resultType: "grade", gradingSystem: "5", grade: "", rank: "", date: "", score: "", usedMinutes: "80", totalMinutes: "80" };
 const today = () => new Date().toLocaleDateString("en-CA");
+const createWrongReasonCounts = () => Object.fromEntries(WRONG_REASONS.map((reason) => [reason, 0])) as WrongReasonCounts;
 
 export default function RecordsPage() {
   const { user, addExam, gradingSystem, saveGradingSystem } = useApp();
   const [form, setForm] = useState(INITIAL);
+  const [wrongReasons, setWrongReasons] = useState<WrongReasonCounts>(createWrongReasonCounts);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const availableSubjects = SUBJECTS_BY_GRADING_SYSTEM[Number(form.gradingSystem) as 5 | 9];
@@ -52,8 +55,9 @@ export default function RecordsPage() {
         : resultType === "rank"
           ? { resultType: "rank" as const, rank }
           : { resultType: "none" as const };
-      await addExam({ title: form.title.trim() || `${form.subject} 모의고사`, subject: form.subject, ...result, date: form.date || today(), score, usedMinutes, totalMinutes });
+      await addExam({ title: form.title.trim() || `${form.subject} 모의고사`, subject: form.subject, ...result, date: form.date || today(), score, usedMinutes, totalMinutes, wrongReasons });
       setForm({ ...INITIAL, subject: form.subject, gradingSystem: String(gradingSystem), resultType, usedMinutes: form.totalMinutes, totalMinutes: form.totalMinutes, date: today() });
+      setWrongReasons(createWrongReasonCounts());
     } catch { setError("기록을 저장하지 못했습니다."); }
     finally { setSaving(false); }
   };
@@ -64,8 +68,8 @@ export default function RecordsPage() {
       <Link className="records-link" href="/records/list"><ClipboardList size={18} /><span><strong>저장된 기록 보기</strong><small>기존 시험 기록을 확인하거나 삭제합니다.</small></span><ChevronRight size={16} /></Link>
       <form className="content-card record-form" onSubmit={submit}>
         <div className="section-heading"><div><span>QUICK RECORD</span><h2>시험 결과 입력</h2></div><Plus size={19} /></div>
-        <label>등급제<select value={form.gradingSystem} onChange={(e) => { const system = Number(e.target.value) as 5 | 9; const subjects = SUBJECTS_BY_GRADING_SYSTEM[system]; setForm((current) => { const subject = (subjects as readonly string[]).includes(current.subject) ? current.subject : subjects[0]; const minutes = String(SUBJECT_TIMES[subject]); sessionStorage.setItem(SUBJECT_SESSION_KEY, subject); return { ...current, gradingSystem: e.target.value, subject, resultType: subject === "기타" ? current.resultType : "grade", grade: "", rank: "", score: subject === current.subject ? current.score : "", usedMinutes: minutes, totalMinutes: minutes }; }); void saveGradingSystem(system); }}><option value="5">5등급제</option><option value="9">9등급제</option></select></label>
-        <label>과목<select value={form.subject} onChange={(e) => { const subject = e.target.value; const minutes = String(SUBJECT_TIMES[subject]); sessionStorage.setItem(SUBJECT_SESSION_KEY, subject); setForm((current) => ({ ...current, subject, resultType: "grade", grade: "", rank: "", score: "", usedMinutes: minutes, totalMinutes: minutes })); }}>{availableSubjects.map((subject) => <option value={subject} key={subject}>{subject}</option>)}</select></label>
+        <label>등급제<select value={form.gradingSystem} onChange={(e) => { const system = Number(e.target.value) as 5 | 9; const subjects = SUBJECTS_BY_GRADING_SYSTEM[system]; setWrongReasons(createWrongReasonCounts()); setForm((current) => { const subject = (subjects as readonly string[]).includes(current.subject) ? current.subject : subjects[0]; const minutes = String(SUBJECT_TIMES[subject]); sessionStorage.setItem(SUBJECT_SESSION_KEY, subject); return { ...current, gradingSystem: e.target.value, subject, resultType: subject === "기타" ? current.resultType : "grade", grade: "", rank: "", score: subject === current.subject ? current.score : "", usedMinutes: minutes, totalMinutes: minutes }; }); void saveGradingSystem(system); }}><option value="5">5등급제</option><option value="9">9등급제</option></select></label>
+        <label>과목<select value={form.subject} onChange={(e) => { const subject = e.target.value; const minutes = String(SUBJECT_TIMES[subject]); sessionStorage.setItem(SUBJECT_SESSION_KEY, subject); setWrongReasons(createWrongReasonCounts()); setForm((current) => ({ ...current, subject, resultType: "grade", grade: "", rank: "", score: "", usedMinutes: minutes, totalMinutes: minutes })); }}>{availableSubjects.map((subject) => <option value={subject} key={subject}>{subject}</option>)}</select></label>
         <div className="input-cluster">
           <span>성적</span>
           {form.subject === "기타" && <label>성적 기준<select value={form.resultType} onChange={(e) => setForm((current) => ({ ...current, resultType: e.target.value, grade: "", rank: "" }))}><option value="grade">등급</option><option value="rank">등수</option><option value="none">미선택</option></select></label>}
@@ -75,11 +79,11 @@ export default function RecordsPage() {
             <label>점수<input type="number" min="0" max={maxScore} inputMode="decimal" value={form.score} onChange={(e) => update("score", e.target.value)} placeholder={`0–${maxScore}`} required /></label>
           </div>
         </div>
-        <div className="input-cluster">
-          <span>풀이 시간</span>
-          <div className="form-grid paired-fields"><label>푼 시간<input type="number" min="1" max={form.totalMinutes} inputMode="numeric" value={form.usedMinutes} onChange={(e) => update("usedMinutes", e.target.value)} placeholder={`최대 ${form.totalMinutes}분`} required /></label><label>전체 시간{form.subject === "기타" ? <select value={form.totalMinutes} onChange={(e) => setForm((current) => ({ ...current, usedMinutes: e.target.value, totalMinutes: e.target.value }))}>{TIME_OPTIONS.map((minutes) => <option value={minutes} key={minutes}>{minutes}분</option>)}</select> : <div className="fixed-time">{form.totalMinutes}분<small>과목 기준</small></div>}</label></div>
+        <div className="wrong-reason-section">
+          <div><span>틀린 이유</span><small>오답 한 문제마다 해당 태그를 눌러주세요.</small>{Object.values(wrongReasons).some((count) => count > 0) && <button type="button" onClick={() => setWrongReasons(createWrongReasonCounts())}>초기화</button>}</div>
+          <div className="wrong-reason-tags">{WRONG_REASONS.map((reason) => <button className={wrongReasons[reason] > 0 ? "active" : ""} type="button" key={reason} onClick={() => setWrongReasons((current) => ({ ...current, [reason]: Math.min(100, current[reason] + 1) }))}>{reason} <strong>#{wrongReasons[reason]}</strong></button>)}</div>
         </div>
-        <details className="optional-fields"><summary>시험 이름·날짜 직접 설정</summary><label>시험 이름<input value={form.title} onChange={(e) => update("title", e.target.value)} placeholder={`${form.subject} 모의고사로 자동 저장`} /></label><label>응시일<input type="date" value={form.date} onChange={(e) => update("date", e.target.value)} /></label></details>
+        <details className="optional-fields"><summary>시험 이름·날짜·시간 직접 설정</summary><label>시험 이름<input value={form.title} onChange={(e) => update("title", e.target.value)} placeholder={`${form.subject} 모의고사로 자동 저장`} /></label><label>응시일<input type="date" value={form.date} onChange={(e) => update("date", e.target.value)} /></label><div className="input-cluster"><span>풀이 시간</span><div className="form-grid paired-fields"><label>푼 시간<input type="number" min="1" max={form.totalMinutes} inputMode="numeric" value={form.usedMinutes} onChange={(e) => update("usedMinutes", e.target.value)} placeholder={`최대 ${form.totalMinutes}분`} required /></label><label>전체 시간{form.subject === "기타" ? <select value={form.totalMinutes} onChange={(e) => setForm((current) => ({ ...current, usedMinutes: e.target.value, totalMinutes: e.target.value }))}>{TIME_OPTIONS.map((minutes) => <option value={minutes} key={minutes}>{minutes}분</option>)}</select> : <div className="fixed-time">{form.totalMinutes}분<small>과목 기준</small></div>}</label></div></div></details>
         {error && <p className="form-error">{error}</p>}
         <button className="primary-button" disabled={!user || saving}>{saving ? "저장 중" : "저장하고 분석 시작"}</button>
       </form>

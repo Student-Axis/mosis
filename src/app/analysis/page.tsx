@@ -6,15 +6,67 @@ import { useMemo, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { EmptyState } from "@/components/empty-state";
 import { calculateAnalytics, estimateQuestionDeviation, formatDate } from "@/lib/analytics";
-import { getSubjectMaxScore } from "@/lib/subjects";
+import { getSubjectMaxScore, isOverallComparisonSubject, KOREAN_SECTION_SUBJECTS, normalizeSubjectScore } from "@/lib/subjects";
+
+const CHART_COLORS = ["#3976c5", "#77a35b", "#e6a34a", "#9569c8", "#d76565", "#4ba6a6", "#8b7658"];
+
+function percentile(values: number[], ratio: number) {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((first, second) => first - second);
+  const position = (sorted.length - 1) * ratio;
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+}
 
 export default function AnalysisPage() {
   const { records, goalScores, goalGrades } = useApp();
   const [selectedSubject, setSelectedSubject] = useState("전체");
-  const subjects = useMemo(() => Array.from(new Set(records.map((record) => record.subject ?? "미분류"))), [records]);
-  const filteredRecords = useMemo(() => selectedSubject === "전체" ? records : records.filter((record) => (record.subject ?? "미분류") === selectedSubject), [records, selectedSubject]);
+  const subjects = useMemo(() => {
+    const recordedSubjects = new Set(records.map((record) => record.subject ?? "미분류"));
+    if (records.some((record) => KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number]))) recordedSubjects.add("국어");
+    return Array.from(recordedSubjects);
+  }, [records]);
+  const overallRecords = useMemo(() => records.filter((record) => isOverallComparisonSubject(record.subject)), [records]);
+  const overallSubjectCount = useMemo(() => new Set(overallRecords.map((record) => record.subject)).size, [overallRecords]);
+  const filteredRecords = useMemo(() => selectedSubject === "전체" ? overallRecords : records.filter((record) => (record.subject ?? "미분류") === selectedSubject), [overallRecords, records, selectedSubject]);
   const analytics = useMemo(() => calculateAnalytics(filteredRecords), [filteredRecords]);
   const subjectsByScore = useMemo(() => [...analytics.subjectStats].sort((first, second) => first.scoreRank - second.scoreRank), [analytics.subjectStats]);
+  const frequencySubjects = useMemo(() => [...analytics.subjectStats].sort((first, second) => second.count - first.count), [analytics.subjectStats]);
+  const pieSlices = useMemo(() => {
+    let start = 0;
+    return frequencySubjects.map((subject, index) => {
+      const end = start + subject.frequencyShare;
+      const slice = { ...subject, color: CHART_COLORS[index % CHART_COLORS.length], start, end };
+      start = end;
+      return slice;
+    });
+  }, [frequencySubjects]);
+  const pieGradient = pieSlices.length ? `conic-gradient(${pieSlices.map((slice) => `${slice.color} ${slice.start}% ${slice.end}%`).join(", ")})` : "none";
+  const boxPlotSubjects = useMemo(() => subjectsByScore.map((subject) => {
+    const subjectRecords = overallRecords.filter((record) => record.subject === subject.subject);
+    const scores = subjectRecords.map((record) => normalizeSubjectScore(record.score, record.subject));
+    return {
+      subject: subject.subject,
+      scores: subjectRecords.map((record) => ({ id: record.id, title: record.title, rawScore: record.score, normalizedScore: normalizeSubjectScore(record.score, record.subject) })),
+      minimum: Math.min(...scores),
+      firstQuartile: percentile(scores, .25),
+      median: percentile(scores, .5),
+      thirdQuartile: percentile(scores, .75),
+      maximum: Math.max(...scores),
+    };
+  }), [overallRecords, subjectsByScore]);
+  const subjectTrendMultiples = useMemo(() => subjectsByScore.map((subject, subjectIndex) => {
+    const subjectRecords = overallRecords.filter((record) => record.subject === subject.subject).slice(0, 10).reverse();
+    const points = subjectRecords.map((record, index) => ({
+      record,
+      score: normalizeSubjectScore(record.score, record.subject),
+      x: subjectRecords.length === 1 ? 50 : 5 + (index / (subjectRecords.length - 1)) * 90,
+    }));
+    const latestScore = points.at(-1)?.score ?? null;
+    const change = points.length >= 2 ? points.at(-1)!.score - points[0].score : null;
+    return { subject: subject.subject, color: CHART_COLORS[subjectIndex % CHART_COLORS.length], points, latestScore, change };
+  }), [overallRecords, subjectsByScore]);
   const densityPoints = analytics.scoreDensity.map((point) => `${point.score},${55 - point.percent * .45}`).join(" ");
   const densityArea = `M 0 55 L ${analytics.scoreDensity.map((point) => `${point.score} ${55 - point.percent * .45}`).join(" L ")} L 100 55 Z`;
   const selectedGoalScore = selectedSubject === "전체" ? null : goalScores[selectedSubject] ?? null;
@@ -57,7 +109,20 @@ export default function AnalysisPage() {
     return { x: 50 + Math.cos(angle) * distance, y: 50 + Math.sin(angle) * distance };
   };
   const radarPolygon = radarSubjects.map((subject, index) => { const point = radarPoint(index, subject.averageScore); return `${point.x},${point.y}`; }).join(" ");
-  const goalComparisons = useMemo(() => Object.entries(goalScores).map(([subject, goalScore]) => {
+  const koreanSectionStats = useMemo(() => KOREAN_SECTION_SUBJECTS.map((subject) => {
+    const sectionRecords = records.filter((record) => record.subject === subject);
+    const maxScore = getSubjectMaxScore(subject);
+    const averageScore = sectionRecords.length ? sectionRecords.reduce((sum, record) => sum + record.score, 0) / sectionRecords.length : null;
+    return { subject, count: sectionRecords.length, maxScore, averageScore, normalizedScore: averageScore === null ? 0 : (averageScore / maxScore) * 100 };
+  }), [records]);
+  const koreanRadarPoint = (index: number, value: number, radius = 34) => {
+    const angle = -Math.PI / 2 + (index / KOREAN_SECTION_SUBJECTS.length) * Math.PI * 2;
+    const distance = radius * (value / 100);
+    return { x: 50 + Math.cos(angle) * distance, y: 50 + Math.sin(angle) * distance };
+  };
+  const koreanRadarPolygon = koreanSectionStats.map((section, index) => { const point = koreanRadarPoint(index, section.normalizedScore); return `${point.x},${point.y}`; }).join(" ");
+  const koreanSectionRecordCount = koreanSectionStats.reduce((sum, section) => sum + section.count, 0);
+  const goalComparisons = useMemo(() => Object.entries(goalScores).filter(([subject]) => isOverallComparisonSubject(subject)).map(([subject, goalScore]) => {
     const subjectRecords = records.filter((record) => record.subject === subject);
     const averageScore = subjectRecords.length ? subjectRecords.reduce((sum, record) => sum + record.score, 0) / subjectRecords.length : null;
     const achievedCount = subjectRecords.filter((record) => record.score >= goalScore).length;
@@ -81,7 +146,7 @@ export default function AnalysisPage() {
       <section className="analysis-scope">
         <div className="analysis-scope-toggle" aria-label="분석 범위 선택"><button className={selectedSubject === "전체" ? "active" : ""} type="button" onClick={() => setSelectedSubject("전체")}>전체</button><button className={selectedSubject !== "전체" ? "active" : ""} type="button" onClick={() => setSelectedSubject(subjects[0] ?? "전체")}>과목별</button></div>
         {selectedSubject !== "전체" && <select aria-label="분석할 과목" value={selectedSubject} onChange={(event) => setSelectedSubject(event.target.value)}>{subjects.map((subject) => <option value={subject} key={subject}>{subject}</option>)}</select>}
-        <small>{selectedSubject === "전체" ? `${subjects.length}개 과목 · ${records.length}개 기록 비교 중` : `${selectedSubject} ${filteredRecords.length}개 기록 분석 중`}</small>
+        <small>{selectedSubject === "전체" ? `${overallSubjectCount}개 과목 · ${overallRecords.length}개 기록 비교 중` : `${selectedSubject} ${filteredRecords.length}개 기록 분석 중`}</small>
       </section>
       {selectedSubject !== "전체" && <section className="analysis-summary">
         <article><Gauge size={17} /><span>평균 점수</span><strong>{analytics.averageScore === null ? "—" : `${analytics.averageScore.toFixed(1)}점`}</strong></article>
@@ -105,6 +170,46 @@ export default function AnalysisPage() {
       {selectedSubject === "전체" && <section className="content-card">
         <div className="section-heading"><div><span>SUBJECT COMPARISON</span><h2>과목별 점수 · 시간 비교</h2></div><span className="count-badge">{subjectsByScore.length}과목</span></div>
         {subjectsByScore.length ? <><div className="subject-score-bars">{subjectsByScore.map((subject) => <div key={subject.subject}><span>{subject.scoreRank}위 {subject.subject}</span><i><b style={{ width: `${subject.averageScore}%` }} /></i><strong>{subject.rawAverageScore.toFixed(1)}/{subject.maxScore}</strong></div>)}</div><div className="subject-analysis-list">{subjectsByScore.map((subject) => <article key={subject.subject}><div><strong>{subject.subject}</strong><small>{subject.count}회 · 최고 {subject.bestScore}/{subject.maxScore}점{subject.latestGrade ? ` · 최근 ${subject.latestGrade}등급` : ""}</small></div><span><strong>평균 {subject.rawAverageScore.toFixed(1)}/{subject.maxScore}점</strong><small>만점 비율 기준 {subject.scoreRank}위 · 시간 {subject.averageTimeRatio.toFixed(0)}%</small></span></article>)}</div></> : <EmptyState message="과목이 포함된 기록이 필요합니다" />}
+      </section>}
+      {selectedSubject === "전체" && <section className="content-card">
+        <div className="section-heading"><div><span>EXAM SHARE</span><h2>과목별 시험 횟수</h2></div><span className="count-badge">총 {overallRecords.length}회</span></div>
+        {pieSlices.length ? <div className="exam-pie-layout">
+          <div className="exam-pie" style={{ background: pieGradient }} role="img" aria-label={pieSlices.map((slice) => `${slice.subject} ${slice.count}회 ${slice.frequencyShare.toFixed(0)}퍼센트`).join(", ")} />
+          <div className="exam-pie-legend">{pieSlices.map((slice) => <div key={slice.subject}><i style={{ background: slice.color }} /><span><strong>{slice.subject}</strong><small>{slice.count}회 · {slice.frequencyShare.toFixed(0)}%</small></span></div>)}</div>
+        </div> : <EmptyState message="시험 기록을 추가하면 과목별 응시 비율을 확인할 수 있습니다" />}
+      </section>}
+      {selectedSubject === "전체" && <section className="content-card">
+        <div className="section-heading"><div><span>SCORE DISTRIBUTION</span><h2>전 과목 점수 분포</h2></div><span className="count-badge">25% · 중앙값 · 75%</span></div>
+        {boxPlotSubjects.length ? <>
+          <div className="box-plot-axis"><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div>
+          <div className="box-plot-list">{boxPlotSubjects.map((item) => <article key={item.subject}>
+            <strong>{item.subject}</strong>
+            <div className="box-plot-track">
+              <i className="box-whisker" style={{ left: `${item.minimum}%`, width: `${item.maximum - item.minimum}%` }} />
+              <i className="box-cap minimum" style={{ left: `${item.minimum}%` }} />
+              <i className="box-cap maximum" style={{ left: `${item.maximum}%` }} />
+              <i className="box-range" style={{ left: `${item.firstQuartile}%`, width: `${Math.max(.8, item.thirdQuartile - item.firstQuartile)}%` }} />
+              <i className="box-median" style={{ left: `${item.median}%` }} />
+              {item.scores.map((score, index) => <i className="box-score-dot" key={score.id} title={`${score.title} · ${score.rawScore}점 · 만점 비율 ${score.normalizedScore.toFixed(1)}%`} style={{ left: `${score.normalizedScore}%`, top: `${8 + (index % 3) * 11}px` }}><span>{score.rawScore}</span></i>)}
+            </div>
+            <small>25% {item.firstQuartile.toFixed(1)} · 중앙 {item.median.toFixed(1)} · 75% {item.thirdQuartile.toFixed(1)}</small>
+          </article>)}</div>
+          <div className="box-plot-legend"><span><i className="dot" />개별 시험</span><span><i className="range" />25~75% 구간</span><span><i className="median" />중앙값</span></div>
+          <p className="analysis-note">과목별 만점이 달라 점수를 100점 비율로 환산했습니다. 상자의 왼쪽은 25백분위, 오른쪽은 75백분위입니다.</p>
+        </> : <EmptyState message="과목별 기록을 추가하면 점수 분포를 비교할 수 있습니다" />}
+      </section>}
+      {selectedSubject === "전체" && <section className="content-card">
+        <div className="section-heading"><div><span>SMALL MULTIPLES</span><h2>과목별 점수 추이 비교</h2></div><span className="count-badge">최근 과목별 10회</span></div>
+        {subjectTrendMultiples.length ? <div className="small-multiple-grid">{subjectTrendMultiples.map((item) => <article key={item.subject}>
+          <div className="small-multiple-heading"><span><strong>{item.subject}</strong><small>{item.points.length}회 기록</small></span><span><strong>{item.latestScore?.toFixed(1)}%</strong>{item.change !== null && <small className={item.change >= 0 ? "up" : "down"}>{item.change > 0 ? "+" : ""}{item.change.toFixed(1)}</small>}</span></div>
+          <div className="small-multiple-chart"><span className="top">100</span><span className="middle">50</span><span className="bottom">0</span><svg viewBox="0 0 100 60" preserveAspectRatio="none" role="img" aria-label={`${item.subject} 시험별 점수 추이`}>
+            {[0, 25, 50, 75, 100].map((level) => <line className="small-multiple-gridline" key={level} x1="5" y1={56 - level * .52} x2="95" y2={56 - level * .52} />)}
+            {item.points.length > 1 && <polyline className="small-multiple-line" style={{ stroke: item.color }} points={item.points.map((point) => `${point.x},${56 - point.score * .52}`).join(" ")} />}
+            {item.points.map((point) => <path className="small-multiple-point" style={{ stroke: item.color }} key={point.record.id} d={`M ${point.x} ${56 - point.score * .52} h .001`}><title>{point.record.title} · {point.record.score}점 · 만점 비율 {point.score.toFixed(1)}%</title></path>)}
+          </svg></div>
+          <div className="small-multiple-exams">{item.points.map((point, index) => <small key={point.record.id}>{index + 1}</small>)}</div>
+        </article>)}</div> : <EmptyState message="과목별 시험 기록을 추가하면 추이를 한눈에 비교할 수 있습니다" />}
+        {subjectTrendMultiples.length > 0 && <p className="analysis-note">모든 그래프는 같은 0~100% 축을 사용합니다. 가로축 숫자는 날짜가 아닌 과목별 시험 순서입니다.</p>}
       </section>}
       {selectedSubject === "전체" && <section className="content-card">
         <div className="section-heading"><div><span>TARGET OVERVIEW</span><h2>과목별 목표 대비 점수</h2></div><Target size={19} /></div>
@@ -143,6 +248,20 @@ export default function AnalysisPage() {
         })}</div> : <EmptyState message="과목이 포함된 기록이 필요합니다" />}
         {analytics.subjectStats.length > 0 && <p className="analysis-note balance-note"><Scale size={14} /> 편중 표시는 기록 6개 이상에서 응시 비중과 과목별 평균 점수를 함께 비교한 참고 신호입니다. 공부 시간이나 과목 중요도까지 뜻하지는 않습니다.</p>}
       </section>}
+      {selectedSubject === "국어" && <section className="content-card">
+        <div className="section-heading"><div><span>KOREAN SECTION RADAR</span><h2>국어 영역별 평균 레이더</h2></div><span className="count-badge">선택 24 · 독서 38 · 문학 38</span></div>
+        {koreanSectionRecordCount > 0 ? <div className="radar-chart">
+          <svg viewBox="0 0 100 100" role="img" aria-label="국어 선택과목, 독서, 문학 영역별 평균 점수 레이더 차트">
+            {[20, 40, 60, 80, 100].map((level) => <polygon className="radar-grid" key={level} points={koreanSectionStats.map((_, index) => { const point = koreanRadarPoint(index, level); return `${point.x},${point.y}`; }).join(" ")} />)}
+            {koreanSectionStats.map((section, index) => { const edge = koreanRadarPoint(index, 100); return <line className="radar-axis" key={section.subject} x1="50" y1="50" x2={edge.x} y2={edge.y} />; })}
+            <polygon className="radar-data" points={koreanRadarPolygon} />
+            {koreanSectionStats.map((section, index) => { const point = koreanRadarPoint(index, section.normalizedScore); return <circle className="radar-point" key={section.subject} cx={point.x} cy={point.y} r="1.25"><title>{section.subject} 평균 {section.averageScore === null ? "기록 없음" : `${section.averageScore.toFixed(1)}/${section.maxScore}점`}</title></circle>; })}
+            {koreanSectionStats.map((section, index) => { const label = koreanRadarPoint(index, 100, 42); const anchor = label.x > 53 ? "start" : label.x < 47 ? "end" : "middle"; return <text className="radar-label" key={section.subject} x={label.x} y={label.y} textAnchor={anchor} dominantBaseline="middle">{section.subject.replace("국어 ", "")}</text>; })}
+          </svg>
+          <div className="radar-values">{koreanSectionStats.map((section) => <span key={section.subject}><i />{section.subject.replace("국어 ", "")}<strong>{section.averageScore === null ? "기록 없음" : `${section.averageScore.toFixed(1)}/${section.maxScore}`}</strong></span>)}</div>
+          <p>영역별 원점수는 그대로 표시하고, 레이더 위치는 각 영역 만점 비율로 비교합니다.</p>
+        </div> : <EmptyState message="국어 선택과목·독서·문학 중 한 영역 이상 기록하면 레이더를 확인할 수 있습니다" />}
+      </section>}
       {selectedSubject !== "전체" && <section className="content-card">
         <div className="section-heading"><div><span>CORRELATION</span><h2>풀이 시간 대비 점수</h2></div><strong className="large-stat">{analytics.correlation === null ? "—" : analytics.correlation.toFixed(2)}</strong></div>
         {filteredRecords.length >= 2 ? <><div className="scatter-legend"><span><i />일반 기록</span><span><i className="outlier" />이상치</span></div><div className="scatter-chart"><span className="axis-title axis-score">점수</span><span className="axis-title axis-time">시간 비율</span>{filteredRecords.map((record) => { const ratio = Math.min(100, Math.round((record.usedMinutes / record.totalMinutes) * 100)); const isOutlier = analytics.outliers.some((outlier) => outlier.id === record.id); return <i className={isOutlier ? "outlier-point" : ""} key={record.id} title={`${record.title}: ${record.score}점, ${ratio}%`} style={{ left: `${ratio}%`, bottom: `${record.score}%` }}>{isOutlier && <b>{record.score}</b>}</i>; })}</div></> : <EmptyState message="2회 이상 기록하면 분포를 확인할 수 있습니다" />}
@@ -158,11 +277,11 @@ export default function AnalysisPage() {
               <path className="stock-area" d={trendArea} />
               {goalLineY !== null && <line className="stock-target" x1="4" y1={goalLineY} x2="96" y2={goalLineY} />}
               {trendCoordinates.length > 1 && <path className="stock-line" d={`M ${trendLine}`} />}
-              {trendCoordinates.length === 1 && <circle className="stock-line-single" cx={trendCoordinates[0].x} cy={trendCoordinates[0].y} r="1.8" />}
-              {trendCoordinates.length > 0 && <><line className="stock-latest-guide" x1={trendCoordinates.at(-1)!.x} y1={trendCoordinates.at(-1)!.y} x2={trendCoordinates.at(-1)!.x} y2="54" /><circle className="stock-latest-point" cx={trendCoordinates.at(-1)!.x} cy={trendCoordinates.at(-1)!.y} r="2"><title>{trendCoordinates.at(-1)!.record.date} · {trendCoordinates.at(-1)!.record.score}점</title></circle></>}
+              {trendCoordinates.length === 1 && <><path className="stock-point-ring" d={`M ${trendCoordinates[0].x} ${trendCoordinates[0].y} h .001`} /><path className="stock-line-single" d={`M ${trendCoordinates[0].x} ${trendCoordinates[0].y} h .001`} /></>}
+              {trendCoordinates.length > 0 && <><line className="stock-latest-guide" x1={trendCoordinates.at(-1)!.x} y1={trendCoordinates.at(-1)!.y} x2={trendCoordinates.at(-1)!.x} y2="54" /><path className="stock-point-ring" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`} /><path className="stock-latest-point" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`}><title>{trendCoordinates.at(-1)!.record.date} · {trendCoordinates.at(-1)!.record.score}점</title></path></>}
             </svg>
           </div>
-          <div className="stock-dates">{trendRecords.map((record, index) => <small key={record.id} className={index > 0 && index < trendRecords.length - 1 && trendRecords.length > 5 ? "stock-date-hidden" : ""}>{formatDate(record.date)}</small>)}</div>
+          <div className="stock-dates stock-exam-index">{trendRecords.map((record, index) => <small key={record.id} title={`${formatDate(record.date)} · ${record.title}`}>{index + 1}회</small>)}</div>
           <div className="stock-legend"><span><i className="score" />점수 추이</span>{selectedGoalScore !== null && <span><i className="target" />목표 {selectedGoalScore}점</span>}</div>
         </div> : <EmptyState message="점수 기록이 필요합니다" />}
         <p className="analysis-note">{analytics.consistencyLabel}</p>
