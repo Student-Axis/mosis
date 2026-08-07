@@ -13,13 +13,15 @@ service cloud.firestore {
     function validSubjectGoals(goals) {
       return goals is map
         && goals.keys().hasOnly([
-          '국어', '국어 선택과목', '국어 독서', '국어 문학', '수학', '수학 하프 모의고사', '영어', '한국사', '통합사회', '통합과학',
+          '국어', '국어 선택과목', '국어 독서', '국어 문학', '국어 독서 1세트', '국어 문학 1세트', '수학', '수학 하프 모의고사', '영어', '한국사', '통합사회', '통합과학',
           '사회탐구', '과학탐구', '선택과목Ⅰ', '선택과목Ⅱ', '제2외국어/한문', '기타'
         ])
         && (!('국어' in goals) || validGoal(goals['국어']))
         && (!('국어 선택과목' in goals) || validGoal(goals['국어 선택과목']))
         && (!('국어 독서' in goals) || validGoal(goals['국어 독서']))
         && (!('국어 문학' in goals) || validGoal(goals['국어 문학']))
+        && (!('국어 독서 1세트' in goals) || validGoal(goals['국어 독서 1세트']))
+        && (!('국어 문학 1세트' in goals) || validGoal(goals['국어 문학 1세트']))
         && (!('수학' in goals) || validGoal(goals['수학']))
         && (!('수학 하프 모의고사' in goals) || validGoal(goals['수학 하프 모의고사']))
         && (!('영어' in goals) || validGoal(goals['영어']))
@@ -37,7 +39,7 @@ service cloud.firestore {
     function validGoalGrade(value) {
       return value is map
         && value.keys().hasOnly(['gradingSystem', 'grade'])
-        && value.gradingSystem in [5, 9]
+        && value.gradingSystem == 9
         && value.grade is number
         && value.grade >= 1
         && value.grade <= value.gradingSystem;
@@ -63,13 +65,15 @@ service cloud.firestore {
     function validSubjectGoalGrades(grades) {
       return grades is map
         && grades.keys().hasOnly([
-          '국어', '국어 선택과목', '국어 독서', '국어 문학', '수학', '수학 하프 모의고사', '영어', '한국사', '통합사회', '통합과학',
+          '국어', '국어 선택과목', '국어 독서', '국어 문학', '국어 독서 1세트', '국어 문학 1세트', '수학', '수학 하프 모의고사', '영어', '한국사', '통합사회', '통합과학',
           '사회탐구', '과학탐구', '선택과목Ⅰ', '선택과목Ⅱ', '제2외국어/한문', '기타'
         ])
         && (!('국어' in grades) || validGoalGrade(grades['국어']))
         && (!('국어 선택과목' in grades) || validGoalGrade(grades['국어 선택과목']))
         && (!('국어 독서' in grades) || validGoalGrade(grades['국어 독서']))
         && (!('국어 문학' in grades) || validGoalGrade(grades['국어 문학']))
+        && (!('국어 독서 1세트' in grades) || validGoalGrade(grades['국어 독서 1세트']))
+        && (!('국어 문학 1세트' in grades) || validGoalGrade(grades['국어 문학 1세트']))
         && (!('수학' in grades) || validGoalGrade(grades['수학']))
         && (!('수학 하프 모의고사' in grades) || validGoalGrade(grades['수학 하프 모의고사']))
         && (!('영어' in grades) || validGoalGrade(grades['영어']))
@@ -125,7 +129,7 @@ service cloud.firestore {
         )
         && (
           (request.resource.data.resultType == 'grade'
-            && request.resource.data.gradingSystem in [5, 9]
+            && request.resource.data.gradingSystem == 9
             && request.resource.data.grade is number
             && request.resource.data.grade >= 1
             && request.resource.data.grade <= request.resource.data.gradingSystem
@@ -166,7 +170,7 @@ service cloud.firestore {
         ||
         (settingId == 'preferences'
           && request.resource.data.keys().hasOnly(['gradingSystem', 'updatedAt'])
-          && request.resource.data.gradingSystem in [5, 9])
+          && request.resource.data.gradingSystem == 9)
       );
       allow delete: if false;
     }

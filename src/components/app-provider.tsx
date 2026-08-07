@@ -18,7 +18,7 @@ function createdAtMillis(createdAt: StoredExam["createdAt"]) {
   if (typeof createdAt.toMillis === "function") return createdAt.toMillis();
   return typeof createdAt.seconds === "number" ? createdAt.seconds * 1000 : 0;
 }
-export type GoalGrade = { gradingSystem: 5 | 9; grade: number };
+export type GoalGrade = { gradingSystem: 9; grade: number };
 
 type AppContextValue = {
   user: User | null;
@@ -26,7 +26,6 @@ type AppContextValue = {
   goalScore: number | null;
   goalScores: Record<string, number>;
   goalGrades: Record<string, GoalGrade>;
-  gradingSystem: 5 | 9;
   loading: boolean;
   message: string | null;
   aiFeedback: string | null;
@@ -38,7 +37,6 @@ type AppContextValue = {
   addExam: (exam: NewExam) => Promise<void>;
   removeExam: (id: string) => Promise<void>;
   saveGoal: (subject: string, score: number, goalGrade: GoalGrade) => Promise<void>;
-  saveGradingSystem: (system: 5 | 9) => Promise<void>;
   requestAiFeedback: (subject?: string) => Promise<void>;
   clearMessage: () => void;
 };
@@ -51,7 +49,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [goalScore, setGoalScore] = useState<number | null>(null);
   const [goalScores, setGoalScores] = useState<Record<string, number>>({});
   const [goalGrades, setGoalGrades] = useState<Record<string, GoalGrade>>({});
-  const [gradingSystem, setGradingSystem] = useState<5 | 9>(5);
   const [loading, setLoading] = useState(firebaseReady);
   const [message, setMessage] = useState<string | null>(null);
   const [aiFeedback, setAiFeedback] = useState<string | null>(null);
@@ -69,18 +66,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     let stopRecords: (() => void) | undefined;
     let stopGoals: (() => void) | undefined;
-    let stopPreferences: (() => void) | undefined;
     const stopAuth = onAuthStateChanged(auth, (currentUser) => {
       stopRecords?.();
       stopGoals?.();
-      stopPreferences?.();
       if (!currentUser) {
         setUser(null);
         setRecords([]);
         setGoalScore(null);
         setGoalScores({});
         setGoalGrades({});
-        setGradingSystem(5);
         setLoading(false);
         return;
       }
@@ -110,15 +104,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       stopGoals = onSnapshot(doc(db!, "users", currentUser.uid, "settings", "goals"), (snapshot) => {
         const data = snapshot.data();
         const savedGoals = data?.bySubject && typeof data.bySubject === "object" ? data.bySubject as Record<string, number> : {};
-        const savedGrades = data?.gradesBySubject && typeof data.gradesBySubject === "object" ? data.gradesBySubject as Record<string, GoalGrade> : {};
+        const rawSavedGrades = data?.gradesBySubject && typeof data.gradesBySubject === "object" ? data.gradesBySubject as Record<string, { grade?: unknown }> : {};
+        const savedGrades = Object.fromEntries(Object.entries(rawSavedGrades).flatMap(([subject, value]) =>
+          typeof value?.grade === "number" && value.grade >= 1 && value.grade <= 9
+            ? [[subject, { gradingSystem: 9 as const, grade: value.grade }]]
+            : [],
+        ));
         setGoalScores(savedGoals);
         setGoalGrades(savedGrades);
         const score = data?.score;
         setGoalScore(typeof score === "number" ? score : null);
-      });
-      stopPreferences = onSnapshot(doc(db!, "users", currentUser.uid, "settings", "preferences"), (snapshot) => {
-        const savedSystem = snapshot.data()?.gradingSystem;
-        setGradingSystem(savedSystem === 9 ? 9 : 5);
       });
     });
 
@@ -126,7 +121,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       stopAuth();
       stopRecords?.();
       stopGoals?.();
-      stopPreferences?.();
     };
   }, []);
 
@@ -192,16 +186,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setMessage(`${subject} 목표를 저장했습니다.`);
   };
 
-  const saveGradingSystem = async (system: 5 | 9) => {
-    if (!db || !user) return;
-    setGradingSystem(system);
-    try {
-      await setDoc(doc(db, "users", user.uid, "settings", "preferences"), { gradingSystem: system, updatedAt: serverTimestamp() }, { merge: true });
-    } catch {
-      setMessage("등급제 설정을 저장하지 못했습니다.");
-    }
-  };
-
   const requestAiFeedback = async (subject?: string) => {
     const feedbackRecords = subject && subject !== "전체"
       ? records.filter((record) => (record.subject ?? "미분류") === subject)
@@ -216,8 +200,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      user, records, goalScore, goalScores, goalGrades, gradingSystem, loading, message, aiFeedback, aiLoading, firebaseReady,
-      login, loginAnonymously, logout, addExam, removeExam, saveGoal, saveGradingSystem, requestAiFeedback,
+      user, records, goalScore, goalScores, goalGrades, loading, message, aiFeedback, aiLoading, firebaseReady,
+      login, loginAnonymously, logout, addExam, removeExam, saveGoal, requestAiFeedback,
       clearMessage: () => setMessage(null),
     }}>
       {children}
