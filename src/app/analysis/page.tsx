@@ -20,11 +20,13 @@ function percentile(values: number[], ratio: number) {
 }
 
 function KoreanCategoryRadar({ title, subject, categories, records }: { title: string; subject: string; categories: readonly string[]; records: ExamRecord[] }) {
-  const maxScore = getSubjectMaxScore(subject);
   const stats = categories.map((category) => {
     const categoryRecords = records.filter((record) => record.subject === subject && record.category === category);
     const averageScore = categoryRecords.length ? categoryRecords.reduce((sum, record) => sum + record.score, 0) / categoryRecords.length : null;
-    return { category, count: categoryRecords.length, averageScore, normalizedScore: averageScore === null ? 0 : (averageScore / maxScore) * 100 };
+    const normalizedScore = categoryRecords.length
+      ? categoryRecords.reduce((sum, record) => sum + normalizeSubjectScore(record.score, record.subject, record.maxScore), 0) / categoryRecords.length
+      : 0;
+    return { category, count: categoryRecords.length, averageScore, normalizedScore };
   });
   const recordCount = stats.reduce((sum, item) => sum + item.count, 0);
   const point = (index: number, value: number, radius = 34) => {
@@ -41,11 +43,11 @@ function KoreanCategoryRadar({ title, subject, categories, records }: { title: s
         {[20, 40, 60, 80, 100].map((level) => <polygon className="radar-grid" key={level} points={stats.map((_, index) => { const position = point(index, level); return `${position.x},${position.y}`; }).join(" ")} />)}
         {stats.map((item, index) => { const edge = point(index, 100); return <line className="radar-axis" key={item.category} x1="50" y1="50" x2={edge.x} y2={edge.y} />; })}
         <polygon className="radar-data" points={polygon} />
-        {stats.map((item, index) => { const position = point(index, item.normalizedScore); return <circle className="radar-point" key={item.category} cx={position.x} cy={position.y} r="1.25"><title>#{item.category} 평균 {item.averageScore === null ? "기록 없음" : `${item.averageScore.toFixed(1)}/${maxScore}점`}</title></circle>; })}
+        {stats.map((item, index) => { const position = point(index, item.normalizedScore); return <circle className="radar-point" key={item.category} cx={position.x} cy={position.y} r="1.25"><title>#{item.category} 평균 {item.averageScore === null ? "기록 없음" : `환산 ${item.normalizedScore.toFixed(1)}%`}</title></circle>; })}
         {stats.map((item, index) => { const label = point(index, 100, 42); const anchor = label.x > 53 ? "start" : label.x < 47 ? "end" : "middle"; return <text className="radar-label" key={item.category} x={label.x} y={label.y} textAnchor={anchor} dominantBaseline="middle">#{item.category}</text>; })}
       </svg>
-      <div className="radar-values">{stats.map((item) => <span key={item.category}><i />#{item.category}<strong>{item.averageScore === null ? "기록 없음" : `${item.averageScore.toFixed(1)}/${maxScore}`}</strong></span>)}</div>
-      <p>카테고리별 1세트 평균 점수를 {maxScore}점 만점 비율로 비교합니다.</p>
+      <div className="radar-values">{stats.map((item) => <span key={item.category}><i />#{item.category}<strong>{item.averageScore === null ? "기록 없음" : `${item.normalizedScore.toFixed(1)}%`}</strong></span>)}</div>
+      <p>각 기록에서 선택한 만점을 기준으로 환산해 카테고리별 점수를 비교합니다.</p>
     </div> : <EmptyState message={`${subject} 기록을 추가하면 카테고리 레이더를 확인할 수 있습니다`} />}
   </section>;
 }
@@ -78,10 +80,10 @@ export default function AnalysisPage() {
   const pieGradient = pieSlices.length ? `conic-gradient(${pieSlices.map((slice) => `${slice.color} ${slice.start}% ${slice.end}%`).join(", ")})` : "none";
   const boxPlotSubjects = useMemo(() => subjectsByScore.map((subject) => {
     const subjectRecords = overallRecords.filter((record) => record.subject === subject.subject);
-    const scores = subjectRecords.map((record) => normalizeSubjectScore(record.score, record.subject));
+    const scores = subjectRecords.map((record) => normalizeSubjectScore(record.score, record.subject, record.maxScore));
     return {
       subject: subject.subject,
-      scores: subjectRecords.map((record) => ({ id: record.id, title: record.title, rawScore: record.score, normalizedScore: normalizeSubjectScore(record.score, record.subject) })),
+      scores: subjectRecords.map((record) => ({ id: record.id, title: record.title, rawScore: record.score, normalizedScore: normalizeSubjectScore(record.score, record.subject, record.maxScore) })),
       minimum: Math.min(...scores),
       firstQuartile: percentile(scores, .25),
       median: percentile(scores, .5),
@@ -93,7 +95,7 @@ export default function AnalysisPage() {
     const subjectRecords = overallRecords.filter((record) => record.subject === subject.subject).slice(0, 10).reverse();
     const points = subjectRecords.map((record, index) => ({
       record,
-      score: normalizeSubjectScore(record.score, record.subject),
+      score: normalizeSubjectScore(record.score, record.subject, record.maxScore),
       x: subjectRecords.length === 1 ? 50 : 5 + (index / (subjectRecords.length - 1)) * 90,
     }));
     const latestScore = points.at(-1)?.score ?? null;

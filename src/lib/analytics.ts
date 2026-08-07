@@ -18,6 +18,7 @@ export type ExamRecord = {
   usedMinutes: number;
   totalMinutes: number;
   category?: string;
+  maxScore?: number;
   wrongReasons?: StoredWrongReasonCounts;
 };
 
@@ -103,12 +104,12 @@ export function calculateAnalytics(records: ExamRecord[]) {
   const subjectCount = Object.keys(subjectGroups).length;
   const expectedShare = subjectCount ? 100 / subjectCount : 0;
   const subjectScoreRanking = Object.entries(subjectGroups)
-    .map(([subject, items]) => ({ subject, averageScore: average(items.map((item) => normalizeSubjectScore(item.score, subject))) }))
+    .map(([subject, items]) => ({ subject, averageScore: average(items.map((item) => normalizeSubjectScore(item.score, subject, item.maxScore))) }))
     .sort((first, second) => second.averageScore - first.averageScore);
   const subjectAverageBenchmark = subjectScoreRanking.length ? average(subjectScoreRanking.map((item) => item.averageScore)) : null;
   const subjectStats = Object.entries(subjectGroups).map(([subject, items]) => {
     const rawAverageScore = average(items.map((item) => item.score));
-    const subjectAverage = average(items.map((item) => normalizeSubjectScore(item.score, subject)));
+    const subjectAverage = average(items.map((item) => normalizeSubjectScore(item.score, subject, item.maxScore)));
     const frequencyShare = (items.length / records.length) * 100;
     const frequencyIndex = expectedShare ? frequencyShare / expectedShare : 1;
     const scoreDifference = subjectAverageBenchmark === null ? 0 : subjectAverage - subjectAverageBenchmark;

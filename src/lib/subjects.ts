@@ -6,9 +6,10 @@ export const SUBJECTS_BY_GRADING_SYSTEM = {
 export const KOREAN_SECTION_SUBJECTS = ["국어 선택과목", "국어 독서", "국어 문학"] as const;
 export const KOREAN_READING_SET_SUBJECT = "국어 독서 1세트";
 export const KOREAN_LITERATURE_SET_SUBJECT = "국어 문학 1세트";
-export const KOREAN_READING_CATEGORIES = ["인문", "과학", "법", "경제", "기술", "예술"] as const;
+export const KOREAN_READING_CATEGORIES = ["독서론", "인문", "과학", "법", "경제", "기술", "예술"] as const;
 export const KOREAN_LITERATURE_CATEGORIES = ["고전소설", "고전시가", "현대소설", "현대시"] as const;
 export const KOREAN_SET_SUBJECTS = [KOREAN_READING_SET_SUBJECT, KOREAN_LITERATURE_SET_SUBJECT] as const;
+export const KOREAN_SET_MAX_SCORES = [7, 9, 13] as const;
 export const getKoreanSetCategories = (subject: string): readonly string[] => {
   if (subject === KOREAN_READING_SET_SUBJECT) return KOREAN_READING_CATEGORIES;
   if (subject === KOREAN_LITERATURE_SET_SUBJECT) return KOREAN_LITERATURE_CATEGORIES;
@@ -49,5 +50,5 @@ export const getSubjectMaxScore = (subject?: string) => {
   return 100;
 };
 
-export const normalizeSubjectScore = (score: number, subject?: string) =>
-  (score / getSubjectMaxScore(subject)) * 100;
+export const normalizeSubjectScore = (score: number, subject?: string, maxScore?: number) =>
+  (score / (maxScore ?? getSubjectMaxScore(subject))) * 100;

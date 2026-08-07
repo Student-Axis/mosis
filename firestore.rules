@@ -88,7 +88,7 @@ service cloud.firestore {
       allow read, delete: if owns(userId);
       allow create, update: if owns(userId)
         && request.resource.data.keys().hasOnly([
-          'title', 'subject', 'category', 'resultType', 'gradingSystem', 'grade', 'rank', 'date', 'score',
+          'title', 'subject', 'category', 'maxScore', 'resultType', 'gradingSystem', 'grade', 'rank', 'date', 'score',
           'usedMinutes', 'totalMinutes', 'wrongReasons', 'createdAt'
         ])
         && request.resource.data.title is string
@@ -106,11 +106,22 @@ service cloud.firestore {
         )
         && (
           (request.resource.data.subject == '국어 독서 1세트'
-            && request.resource.data.category in ['인문', '과학', '법', '경제', '기술', '예술'])
+            && request.resource.data.category in ['독서론', '인문', '과학', '법', '경제', '기술', '예술'])
           || (request.resource.data.subject == '국어 문학 1세트'
             && request.resource.data.category in ['고전소설', '고전시가', '현대소설', '현대시'])
           || (!(request.resource.data.subject in ['국어 독서 1세트', '국어 문학 1세트'])
             && !('category' in request.resource.data))
+        )
+        && (
+          (request.resource.data.subject in ['국어 독서 1세트', '국어 문학 1세트']
+            && (
+              (('maxScore' in request.resource.data)
+                && request.resource.data.maxScore in [7, 9, 13]
+                && request.resource.data.score <= request.resource.data.maxScore)
+              || (!('maxScore' in request.resource.data) && request.resource.data.score <= 15)
+            ))
+          || (!(request.resource.data.subject in ['국어 독서 1세트', '국어 문학 1세트'])
+            && !('maxScore' in request.resource.data))
         )
         && (
           (request.resource.data.resultType == 'grade'
