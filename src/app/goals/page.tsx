@@ -1,31 +1,23 @@
 "use client";
 
-import { CSSProperties, FormEvent, useEffect, useState } from "react";
+import { CSSProperties, FormEvent, useState } from "react";
 import { CheckCircle2, Flag, Target } from "lucide-react";
 import { useApp } from "@/components/app-provider";
 import { getSubjectMaxScore, SUBJECTS_BY_GRADING_SYSTEM } from "@/lib/subjects";
 
 export default function GoalsPage() {
-  const { user, records, goalScores, goalGrades, gradingSystem, saveGoal, saveGradingSystem } = useApp();
+  const { user, records, goalScores, goalGrades, saveGoal } = useApp();
   const [subject, setSubject] = useState("국어");
   const [draft, setDraft] = useState("");
   const [draftGrade, setDraftGrade] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const gradingSystem = 9 as const;
   const availableSubjects = SUBJECTS_BY_GRADING_SYSTEM[gradingSystem];
   const maxScore = getSubjectMaxScore(subject);
   const goalScore = goalScores[subject] ?? null;
   const goalGrade = goalGrades[subject] ?? null;
   const latest = records.find((record) => record.subject === subject) ?? null;
   const progress = latest && goalScore ? Math.min(100, Math.round((latest.score / goalScore) * 100)) : null;
-
-  useEffect(() => {
-    if (Number(draftGrade) > gradingSystem) setDraftGrade("");
-    if (!(availableSubjects as readonly string[]).includes(subject)) {
-      setSubject(availableSubjects[0]);
-      setDraft("");
-      setDraftGrade("");
-    }
-  }, [availableSubjects, draftGrade, gradingSystem, subject]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -52,7 +44,6 @@ export default function GoalsPage() {
         <div className="section-heading"><div><span>SET TARGET</span><h2>목표 점수 설정</h2></div><Target size={20} /></div>
         <div className="input-cluster">
           <span>목표 성적</span>
-          <label>등급제<select value={gradingSystem} onChange={(event) => void saveGradingSystem(Number(event.target.value) as 5 | 9)}><option value="5">5등급제</option><option value="9">9등급제</option></select></label>
           <div className="form-grid paired-fields"><label>목표 등급<select value={draftGrade} onChange={(event) => setDraftGrade(event.target.value)} required><option value="">선택</option>{Array.from({ length: gradingSystem }, (_, index) => index + 1).map((grade) => <option value={grade} key={grade}>{grade}등급</option>)}</select></label><label>목표 점수<input type="number" min="1" max={maxScore} inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={goalScore ? String(goalScore) : `1–${maxScore}`} required /></label></div>
         </div>
         {error && <p className="form-error">{error}</p>}

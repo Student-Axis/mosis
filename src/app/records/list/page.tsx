@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useApp } from "@/components/app-provider";
 import { EmptyState } from "@/components/empty-state";
-import { WRONG_REASONS } from "@/lib/analytics";
+import { getWrongReasonCount, WRONG_REASONS } from "@/lib/analytics";
 
 export default function RecordListPage() {
   const { records, removeExam } = useApp();
@@ -19,8 +19,8 @@ export default function RecordListPage() {
           <div className="record-list">
             {records.map((record) => (
               <article className="record-row" key={record.id}>
-                <div className="score-chip">{record.score}</div>
-                <div><strong>{record.title}</strong><span>{record.subject ? `${record.subject} · ` : ""}{record.category ? `#${record.category} · ` : ""}{record.grade && record.gradingSystem ? `${record.grade}등급(${record.gradingSystem}등급제) · ` : record.rank ? `${record.rank}등 · ` : ""}{record.date} · {record.usedMinutes}/{record.totalMinutes}분</span>{record.wrongReasons && WRONG_REASONS.some((reason) => record.wrongReasons?.[reason]) && <div className="record-reason-tags">{WRONG_REASONS.filter((reason) => (record.wrongReasons?.[reason] ?? 0) > 0).map((reason) => <small key={reason}>{reason} #{record.wrongReasons?.[reason]}</small>)}</div>}</div>
+                <div className="score-chip">{record.score}{record.maxScore ? `/${record.maxScore}` : ""}</div>
+                <div><strong>{record.title}</strong><span>{record.subject ? `${record.subject} · ` : ""}{record.category ? `#${record.category} · ` : ""}{record.grade && record.gradingSystem ? `${record.grade}등급(${record.gradingSystem}등급제) · ` : record.rank ? `${record.rank}등 · ` : ""}{record.date} · {record.usedMinutes}/{record.totalMinutes}분</span>{record.wrongReasons && WRONG_REASONS.some((reason) => getWrongReasonCount(record, reason) > 0) && <div className="record-reason-tags">{WRONG_REASONS.filter((reason) => getWrongReasonCount(record, reason) > 0).map((reason) => <small key={reason}>{reason} #{getWrongReasonCount(record, reason)}</small>)}</div>}</div>
                 <button type="button" aria-label={`${record.title} 삭제`} onClick={() => removeExam(record.id)}><Trash2 size={16} /></button>
               </article>
             ))}
