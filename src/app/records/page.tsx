@@ -87,8 +87,8 @@ export default function RecordsPage() {
         {isKoreanSet && <div className="input-cluster">
           <span>세트 시간</span>
           <div className="form-grid paired-fields">
-            <label>실제 푼 시간<input type="number" min="1" max={form.totalMinutes} inputMode="numeric" value={form.usedMinutes} onChange={(e) => update("usedMinutes", e.target.value)} placeholder={`최대 ${form.totalMinutes}분`} required /></label>
-            <label>전체 제한 시간<input type="number" min="1" inputMode="numeric" value={form.totalMinutes} onChange={(e) => { update("totalMinutes", e.target.value); if (Number(form.usedMinutes) > Number(e.target.value)) update("usedMinutes", ""); }} placeholder="예: 15" required /></label>
+            <label>실제 푼 시간(분)<input type="number" min="0.01" max={form.totalMinutes} step="0.01" inputMode="decimal" value={form.usedMinutes} onChange={(e) => update("usedMinutes", e.target.value)} placeholder="예: 12.5 = 12분 30초" required /></label>
+            <label>전체 제한 시간(분)<input type="number" min="0.01" step="0.01" inputMode="decimal" value={form.totalMinutes} onChange={(e) => { update("totalMinutes", e.target.value); if (Number(form.usedMinutes) > Number(e.target.value)) update("usedMinutes", ""); }} placeholder="예: 15.5 = 15분 30초" required /></label>
           </div>
         </div>}
         <div className="wrong-reason-section">
