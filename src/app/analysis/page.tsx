@@ -34,7 +34,7 @@ function KoreanCategoryRadar({ title, subject, categories, records }: { title: s
   };
   const polygon = stats.map((item, index) => { const position = point(index, item.normalizedScore); return `${position.x},${position.y}`; }).join(" ");
 
-  return <section className="content-card">
+  return <section className="content-card analysis-third">
     <div className="section-heading"><div><span>KOREAN CATEGORY RADAR</span><h2>{title}</h2></div><span className="count-badge">{recordCount}세트</span></div>
     {recordCount ? <div className="radar-chart">
       <svg viewBox="0 0 100 100" role="img" aria-label={`${title} 카테고리별 평균 점수 레이더 차트`}>
@@ -174,7 +174,7 @@ export default function AnalysisPage() {
   }).sort((first, second) => (second.achievementRate ?? -1) - (first.achievementRate ?? -1)), [goalGrades, goalScores, records]);
   const questionDeviation = selectedSubject === "전체" ? null : estimateQuestionDeviation(selectedSubject, analytics.standardDeviation);
   return (
-    <>
+    <div className="analysis-page">
       <header className="page-heading"><span>ANALYSIS</span><h1>상세 분석</h1><p>실제 기록에서 시간 효율과 성적 변동을 계산합니다.</p></header>
       <section className="analysis-scope">
         <div className="analysis-scope-toggle" aria-label="분석 범위 선택"><button className={selectedSubject === "전체" ? "active" : ""} type="button" onClick={() => setSelectedSubject("전체")}>전체</button><button className={selectedSubject !== "전체" ? "active" : ""} type="button" onClick={() => setSelectedSubject(subjects[0] ?? "전체")}>과목별</button></div>
@@ -226,11 +226,11 @@ export default function AnalysisPage() {
           {goalInsight && <p className="analysis-note target-note">{goalInsight}</p>}
         </> : <div className="goal-analysis-empty"><Target size={20} /><p>{selectedSubject} 목표를 설정하면 점수 차이와 달성률을 분석합니다.</p><Link href="/goals">목표 설정하기</Link></div>}
       </section>}
-      {selectedSubject === "전체" && <section className="content-card">
+      {selectedSubject === "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>SUBJECT COMPARISON</span><h2>과목별 점수 · 시간 비교</h2></div><span className="count-badge">{subjectsByScore.length}과목</span></div>
         {subjectsByScore.length ? <><div className="subject-score-bars">{subjectsByScore.map((subject) => <div key={subject.subject}><span>{subject.scoreRank}위 {subject.subject}</span><i><b style={{ width: `${subject.averageScore}%` }} /></i><strong>{subject.rawAverageScore.toFixed(1)}/{subject.maxScore}</strong></div>)}</div><div className="subject-analysis-list">{subjectsByScore.map((subject) => <article key={subject.subject}><div><strong>{subject.subject}</strong><small>{subject.count}회 · 최고 {subject.bestScore}/{subject.maxScore}점{subject.latestGrade ? ` · 최근 ${subject.latestGrade}등급` : ""}</small></div><span><strong>평균 {subject.rawAverageScore.toFixed(1)}/{subject.maxScore}점</strong><small>만점 비율 기준 {subject.scoreRank}위 · 시간 {subject.averageTimeRatio.toFixed(0)}%</small></span></article>)}</div></> : <EmptyState message="과목이 포함된 기록이 필요합니다" />}
       </section>}
-      {selectedSubject === "전체" && <section className="content-card">
+      {selectedSubject === "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>EXAM SHARE</span><h2>과목별 시험 횟수</h2></div><span className="count-badge">총 {overallRecords.length}회</span></div>
         {pieSlices.length ? <div className="exam-pie-layout">
           <div className="exam-pie" style={{ background: pieGradient }} role="img" aria-label={pieSlices.map((slice) => `${slice.subject} ${slice.count}회 ${slice.frequencyShare.toFixed(0)}퍼센트`).join(", ")} />
@@ -278,7 +278,7 @@ export default function AnalysisPage() {
           <div className="goal-overview-progress"><i><b style={{ width: `${item.achievementRate ?? 0}%` }} /></i><small>{item.recordCount ? `${item.achievedCount}/${item.recordCount}회 목표 달성` : "시험 기록을 추가하면 분석됩니다"}</small></div>
         </article>)}</div> : <div className="goal-analysis-empty"><Target size={20} /><p>과목별 목표를 설정하면 점수 데이터를 비교합니다.</p><Link href="/goals">목표 설정하기</Link></div>}
       </section>}
-      {selectedSubject === "전체" && <section className="content-card">
+      {selectedSubject === "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>AVERAGE RADAR</span><h2>과목별 평균 레이더</h2></div><span className="count-badge">평균 점수</span></div>
         {radarSubjects.length >= 3 ? <div className="radar-chart">
           <svg viewBox="0 0 100 100" role="img" aria-label="과목별 평균 점수 레이더 차트">
@@ -292,7 +292,7 @@ export default function AnalysisPage() {
           <p>점수는 원점수로 표시하고, 차트 위치만 만점 비율에 맞춰 비교합니다.</p>
         </div> : <EmptyState message="3과목 이상 기록하면 평균 레이더를 확인할 수 있습니다" />}
       </section>}
-      {selectedSubject === "전체" && <section className="content-card">
+      {selectedSubject === "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>FREQUENCY CHECK</span><h2>며칠에 1번 보는지</h2></div><CalendarDays size={19} /></div>
         {analytics.subjectStats.length ? <div className="frequency-analysis-list">{analytics.subjectStats.map((subject) => {
           const tone = subject.balanceLabel.includes("편중") || subject.balanceLabel.includes("소홀") ? "warning" : subject.balanceLabel === "균형적인 편" ? "balanced" : "neutral";
@@ -307,7 +307,7 @@ export default function AnalysisPage() {
         })}</div> : <EmptyState message="과목이 포함된 기록이 필요합니다" />}
         {analytics.subjectStats.length > 0 && <p className="analysis-note balance-note"><Scale size={14} /> 편중 표시는 기록 6개 이상에서 응시 비중과 과목별 평균 점수를 함께 비교한 참고 신호입니다. 공부 시간이나 과목 중요도까지 뜻하지는 않습니다.</p>}
       </section>}
-      {selectedSubject === "국어" && <section className="content-card">
+      {selectedSubject === "국어" && <section className="content-card analysis-third">
         <div className="section-heading"><div><span>KOREAN SECTION RADAR</span><h2>국어 영역별 평균 레이더</h2></div><span className="count-badge">선택 24 · 독서 38 · 문학 38</span></div>
         {koreanSectionRecordCount > 0 ? <div className="radar-chart">
           <svg viewBox="0 0 100 100" role="img" aria-label="국어 선택과목, 독서, 문학 영역별 평균 점수 레이더 차트">
@@ -323,11 +323,11 @@ export default function AnalysisPage() {
       </section>}
       {selectedSubject === "국어" && <KoreanCategoryRadar title="국어 독서 카테고리" subject={KOREAN_READING_SET_SUBJECT} categories={KOREAN_READING_CATEGORIES} records={records} />}
       {selectedSubject === "국어" && <KoreanCategoryRadar title="국어 문학 카테고리" subject={KOREAN_LITERATURE_SET_SUBJECT} categories={KOREAN_LITERATURE_CATEGORIES} records={records} />}
-      {selectedSubject !== "전체" && <section className="content-card">
+      {selectedSubject !== "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>CORRELATION</span><h2>풀이 시간 대비 점수</h2></div><strong className="large-stat">{analytics.correlation === null ? "—" : analytics.correlation.toFixed(2)}</strong></div>
         {filteredRecords.length >= 2 ? <><div className="scatter-legend"><span><i />일반 기록</span><span><i className="outlier" />이상치</span></div><div className="scatter-chart"><span className="axis-title axis-score">점수</span><span className="axis-title axis-time">시간 비율</span>{filteredRecords.map((record) => { const ratio = Math.min(100, Math.round((record.usedMinutes / record.totalMinutes) * 100)); const isOutlier = analytics.outliers.some((outlier) => outlier.id === record.id); return <i className={isOutlier ? "outlier-point" : ""} key={record.id} title={`${record.title}: ${record.score}점, ${ratio}%`} style={{ left: `${ratio}%`, bottom: `${record.score}%` }}>{isOutlier && <b>{record.score}</b>}</i>; })}</div></> : <EmptyState message="2회 이상 기록하면 분포를 확인할 수 있습니다" />}
       </section>}
-      {selectedSubject !== "전체" && <section className="content-card">
+      {selectedSubject !== "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>CONSISTENCY</span><h2>점수 추이 · 일관성</h2></div><div className="consistency"><small>표준편차</small><strong>{analytics.standardDeviation === null ? "—" : `${analytics.standardDeviation.toFixed(1)}점`}</strong></div></div>
         {trendRecords.length ? <div className="stock-trend">
           <div className="stock-quote"><span>최근 점수<strong>{trendScores.at(-1)}점</strong></span>{latestChange !== null && <em className={latestChange >= 0 ? "up" : "down"}>{latestChange > 0 ? "+" : ""}{latestChange.toFixed(0)}점</em>}</div>
@@ -348,14 +348,14 @@ export default function AnalysisPage() {
         <p className="analysis-note">{analytics.consistencyLabel}</p>
         {questionDeviation && <div className="question-deviation"><span>문제 수로 환산하면</span><strong>평균에서 {questionDeviation.rangeLabel} 정도 변동</strong><small>표준편차를 문제 배점으로 환산한 참고값 · {questionDeviation.basis}</small></div>}
       </section>}
-      {selectedSubject !== "전체" && <section className="content-card">
+      {selectedSubject !== "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>CONTINUOUS DISTRIBUTION</span><h2>연속 점수 분포</h2></div><TrendingUp size={19} /></div>
         {filteredRecords.length ? <div className="density-chart"><svg viewBox="0 0 100 60" preserveAspectRatio="none" role="img" aria-label="0점부터 100점까지 연속 점수 분포"><path d={densityArea} /><polyline points={densityPoints} /></svg><div><span>0점</span><span>25점</span><span>50점</span><span>75점</span><span>100점</span></div><p>기록된 점수를 연속 밀도 곡선으로 변환한 상대 분포입니다.</p></div> : <EmptyState message="기록 후 실제 분포를 계산합니다" />}
       </section>}
-      {selectedSubject !== "전체" && <section className="content-card">
+      {selectedSubject !== "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>OUTLIERS</span><h2>이상치</h2></div><span className="count-badge">{analytics.outliers.length}개</span></div>
         {filteredRecords.length ? <div className="outlier-list">{analytics.outliers.length ? analytics.outliers.map((record) => <div key={record.id}><Activity size={16} /><span><strong>{record.title} · {record.score}점</strong><small>{record.reason} · 시간 {Math.round((record.usedMinutes / record.totalMinutes) * 100)}%</small></span></div>) : <p>현재 통계 기준에서 발견된 이상치가 없습니다.</p>}</div> : <EmptyState message="기록 후 이상치를 탐지합니다" />}
       </section>}
-    </>
+    </div>
   );
 }

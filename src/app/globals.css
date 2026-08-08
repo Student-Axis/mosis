@@ -173,6 +173,8 @@ button { cursor: pointer; }
 .section-heading > div > span { color: #6d806f; font-size: 8px; font-weight: 900; letter-spacing: .13em; }
 .section-heading > a { display: flex; align-items: center; gap: 4px; color: var(--green); font-size: 9px; font-weight: 800; text-decoration: none; }
 .large-stat { font-size: 21px; letter-spacing: -.04em; }
+.analysis-page { display: grid; gap: 12px; }
+.analysis-page > .analysis-scope, .analysis-page > .analysis-summary, .analysis-page > .content-card { margin-top: 0; }
 .analysis-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
 .analysis-scope { display: grid; gap: 8px; margin-top: 12px; }
 .analysis-scope-toggle { display: grid; grid-template-columns: repeat(2, 1fr); padding: 4px; border-radius: 13px; background: #e9eee7; }
@@ -365,6 +367,7 @@ button { cursor: pointer; }
 .home-shortcuts strong { font-size: 10px; }
 .home-shortcuts small { margin-top: 3px; color: var(--muted); font-size: 8px; }
 .record-form label, .goal-form label { display: grid; gap: 7px; margin-top: 13px; color: #5f695f; font-size: 9px; font-weight: 800; }
+.record-primary-grid, .optional-field-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
 .record-form input, .record-form select, .goal-form input, .goal-form select { width: 100%; height: 47px; padding: 0 12px; border: 1px solid #dfe3dd; border-radius: 11px; outline: 0; background: #fafbf9; color: var(--ink); font-size: 11px; }
 .record-form input:focus, .record-form select:focus, .goal-form input:focus, .goal-form select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(33,92,58,.08); }
 .grade-grid { grid-template-columns: repeat(2, 1fr); }
@@ -573,6 +576,7 @@ button { cursor: pointer; }
   .page-content { padding-inline: 24px; }
   .metric-grid { grid-template-columns: repeat(4, 1fr); }
   .quick-grid { grid-template-columns: repeat(4, 1fr); }
+  .record-primary-grid, .optional-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .record-form, .goal-form { padding: 22px; }
 }
 
@@ -580,6 +584,9 @@ button { cursor: pointer; }
   .app-shell { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
   .mobile-header { min-height: calc(72px + env(safe-area-inset-top)); padding-right: max(32px, env(safe-area-inset-right)); padding-left: max(32px, env(safe-area-inset-left)); }
   .page-content { width: 100%; max-width: 1440px; padding: 32px max(32px, env(safe-area-inset-right)) 48px max(32px, env(safe-area-inset-left)); }
+  .analysis-page { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis-page > * { grid-column: 1 / -1; }
+  .analysis-page > .analysis-half, .analysis-page > .analysis-third { grid-column: span 1; }
   .content-card { padding: 24px; border-radius: 22px; }
   .analysis-summary, .goal-analysis-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .wrong-analysis-highlight { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -590,6 +597,16 @@ button { cursor: pointer; }
   .density-chart svg { height: 220px; }
   .radar-chart svg { width: min(100%, 560px); }
   .bottom-nav { width: min(calc(100% - 64px), 720px); max-width: none; height: 70px; }
+}
+
+@media (min-width: 1200px) and (orientation: landscape) {
+  .analysis-page { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .analysis-page > .analysis-half { grid-column: span 3; }
+  .analysis-page > .analysis-third { grid-column: span 2; }
+}
+
+@media (min-width: 900px) and (max-width: 1199px) and (orientation: landscape) {
+  .analysis-half .exam-pie-layout { grid-template-columns: 1fr; gap: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
