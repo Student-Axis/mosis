@@ -20,6 +20,14 @@
 
 # production
 /build
+/android/.gradle/
+/android/app/build/
+/android/build/
+/android/android.keystore
+/android/.signing-passwords.txt
+/android/*.aab
+/android/*.apk
+/android/*.idsig
 
 # misc
 .DS_Store

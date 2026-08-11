@@ -480,13 +480,36 @@ button { cursor: pointer; }
 .anonymous-button strong { font-size: 10px; }
 .anonymous-button small { margin-top: 3px; color: var(--muted); font-size: 8px; font-weight: 400; }
 .anonymous-button > svg:last-child { justify-self: end; color: #8a938b; }
-.auth-privacy { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 19px; color: #7f8980; font-size: 8px; }
+.auth-privacy { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 19px; color: #7f8980; font-size: 8px; text-decoration: none; }
 .auth-privacy svg { color: var(--green); }
 .login-setup-warning { margin-top: 18px; padding: 11px 12px; border: 1px solid #f0d7ae; border-radius: 11px; background: #fff8e9; color: #8b5f20; }
 .login-setup-warning strong, .login-setup-warning small { display: block; }
 .login-setup-warning strong { font-size: 9px; }
 .login-setup-warning small { margin-top: 3px; font-size: 8px; }
 .auth-home-link { display: flex; align-items: center; gap: 5px; margin: 18px auto 0; color: var(--muted); font-size: 9px; font-weight: 750; text-decoration: none; }
+.legal-footer { margin: 34px 0 0; padding: 20px 0 4px; border-top: 1px solid var(--line); text-align: center; }
+.legal-footer a { color: var(--muted); font-size: 12px; text-decoration: none; }
+.privacy-page { max-width: 760px; margin: 0 auto; }
+.privacy-hero { display: flex; align-items: center; gap: 14px; padding: 24px; border-radius: 22px; background: var(--green); color: #fff; }
+.privacy-hero > svg { flex: none; color: var(--lime); }
+.privacy-hero span { color: #c5d7ca; font-size: 11px; font-weight: 900; letter-spacing: .12em; }
+.privacy-hero h1 { margin: 4px 0 0; font-size: clamp(27px, 7vw, 38px); letter-spacing: -.04em; }
+.privacy-hero p { margin: 7px 0 0; color: #c5d7ca; font-size: 13px; }
+.privacy-lead { margin: 22px 2px; color: #526057; line-height: 1.8; }
+.privacy-page > section { margin-top: 12px; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+.privacy-page section h2 { margin: 0 0 12px; font-size: 19px; }
+.privacy-page section p, .privacy-page section li { color: #566159; font-size: 14px; line-height: 1.8; }
+.privacy-page section p { margin: 0; }
+.privacy-page section p + p { margin-top: 10px; }
+.privacy-page section ul { margin: 0; padding-left: 20px; }
+.privacy-page section li + li { margin-top: 7px; }
+.delete-account-section { border-color: #efd6d2 !important; background: #fffafa !important; scroll-margin-top: 90px; }
+.delete-account-button, .privacy-login-link { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; padding: 0 17px; border-radius: 12px; font-size: 14px; font-weight: 850; text-decoration: none; }
+.delete-account-button { border: 0; background: #a33b35; color: #fff; }
+.delete-account-button:disabled { cursor: wait; opacity: .6; }
+.privacy-login-link { background: var(--green); color: #fff; }
+.privacy-contact-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--green); font-size: 14px; font-weight: 800; }
+.privacy-page .privacy-note { margin-top: 10px; color: #7d857f; font-size: 12px; }
 .auth-loading-screen { min-height: 100dvh; display: grid; place-items: center; align-content: center; gap: 12px; background: var(--paper); }
 .auth-loading-screen p { margin: 0; color: var(--muted); font-size: 9px; }
 

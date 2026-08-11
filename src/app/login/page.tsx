@@ -44,7 +44,7 @@ export default function LoginPage() {
           <button className="google-button" type="button" onClick={() => void startLogin("google")} disabled={!firebaseReady || loading || signingIn !== null}><b>G</b><span>{signingIn === "google" ? "Google 로그인 중…" : "Google로 로그인"}</span><ChevronRight size={17} /></button>
           <button className="anonymous-button" type="button" onClick={() => void startLogin("anonymous")} disabled={!firebaseReady || loading || signingIn !== null}><UserRound size={18} /><span><strong>{signingIn === "anonymous" ? "시작하는 중…" : "익명으로 시작하기"}</strong><small>계정 연결 없이 바로 사용</small></span><ChevronRight size={17} /></button>
         </div>
-        <div className="auth-privacy"><ShieldCheck size={15} />내 기록은 다른 사용자와 공유되지 않습니다.</div>
+        <Link className="auth-privacy" href="/privacy"><ShieldCheck size={15} />개인정보처리방침 · 계정 삭제</Link>
       </section>
       <Link className="auth-home-link" href="/"><Home size={14} /> 홈으로 돌아가기</Link>
     </main>

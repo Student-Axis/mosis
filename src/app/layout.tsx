@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppProvider } from "@/components/app-provider";
 import { AppShell } from "@/components/app-shell";
+import { PwaRegister } from "@/components/pwa-register";
 
 export const metadata: Metadata = {
   title: "MOSIS | 모의고사 분석",
@@ -23,5 +24,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ko"><body><AppProvider><AppShell>{children}</AppShell></AppProvider></body></html>;
+  return <html lang="ko"><body><PwaRegister /><AppProvider><AppShell>{children}</AppShell></AppProvider></body></html>;
 }

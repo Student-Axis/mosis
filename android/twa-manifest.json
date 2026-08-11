@@ -1,0 +1,52 @@
+{
+  "packageId": "com.mosis.pwa",
+  "host": "mosis-hwanghj09.web.app",
+  "name": "MOSIS 모의고사 분석",
+  "launcherName": "MOSIS",
+  "display": "standalone",
+  "themeColor": "#215C3A",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#F4F6F1",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://mosis-hwanghj09.web.app/icon-512.png",
+  "maskableIconUrl": "https://mosis-hwanghj09.web.app/icon-maskable.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "1",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://mosis-hwanghj09.web.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://mosis-hwanghj09.web.app/",
+  "minSdkVersion": 21,
+  "orientation": "portrait-primary",
+  "fingerprints": [
+    {
+      "name": "upload",
+      "value": "85:F0:DA:92:CC:25:4B:65:75:7A:66:B5:B6:4F:BE:CB:9B:4D:CA:67:D0:BA:8E:30:10:AE:9A:48:F5:EF:78:83"
+    }
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1"
+}

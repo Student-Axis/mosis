@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
-import { browserLocalPersistence, GoogleAuthProvider, onAuthStateChanged, setPersistence, signInAnonymously, signInWithPopup, signOut, User } from "firebase/auth";
+import { browserLocalPersistence, deleteUser as deleteFirebaseUser, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithPopup, setPersistence, signInAnonymously, signInWithPopup, signOut, User } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db, firebaseReady } from "@/lib/firebase";
@@ -35,6 +35,7 @@ type AppContextValue = {
   login: () => Promise<void>;
   loginAnonymously: () => Promise<void>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   addExam: (exam: NewExam) => Promise<void>;
   removeExam: (id: string) => Promise<void>;
   saveGoal: (subject: string, score: number, goalGrade: GoalGrade) => Promise<void>;
@@ -159,6 +160,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAiFeedback(null);
   };
 
+  const deleteAccount = async () => {
+    if (!auth || !db || !user) throw new Error("로그인이 필요합니다.");
+    const currentDb = db;
+    const currentUser = user;
+    try {
+      if (!currentUser.isAnonymous) {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        await reauthenticateWithPopup(currentUser, provider);
+      }
+
+      await Promise.all([
+        ...records.map((record) => deleteDoc(doc(currentDb, "users", currentUser.uid, "exams", record.id))),
+        deleteDoc(doc(currentDb, "users", currentUser.uid, "settings", "goals")),
+        deleteDoc(doc(currentDb, "users", currentUser.uid, "settings", "preferences")),
+      ]);
+      await deleteFirebaseUser(currentUser);
+      setRecords([]);
+      setGoalScore(null);
+      setGoalScores({});
+      setGoalGrades({});
+      setAiFeedback(null);
+      setMessage("계정과 저장된 기록을 삭제했습니다.");
+    } catch (error) {
+      const code = error instanceof FirebaseError ? error.code : "unknown";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+      setMessage(`계정을 삭제하지 못했습니다. 다시 로그인한 뒤 시도해 주세요. (${code})`);
+      throw error;
+    }
+  };
+
   const loginAnonymously = async () => {
     if (!auth) return;
     try {
@@ -171,7 +203,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addExam = async (exam: NewExam) => {
     if (!db || !user) throw new Error("로그인이 필요합니다.");
-    await addDoc(collection(db, "users", user.uid, "exams"), { ...exam, createdAt: serverTimestamp() });
+    const examData = Object.fromEntries(
+      Object.entries(exam).filter(([, value]) => value !== undefined),
+    );
+    await addDoc(collection(db, "users", user.uid, "exams"), { ...examData, createdAt: serverTimestamp() });
     setMessage("시험 기록을 저장했습니다.");
   };
 
@@ -217,7 +252,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={{
       user, records, goalScore, goalScores, goalGrades, gradingSystem, loading, message, aiFeedback, aiLoading, firebaseReady,
-      login, loginAnonymously, logout, addExam, removeExam, saveGoal, saveGradingSystem, requestAiFeedback,
+      login, loginAnonymously, logout, deleteAccount, addExam, removeExam, saveGoal, saveGradingSystem, requestAiFeedback,
       clearMessage: () => setMessage(null),
     }}>
       {children}

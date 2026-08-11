@@ -19,3 +19,15 @@ npm run dev
 ```
 
 실제 Firestore 기록이 없으면 점수, 차트, 상관관계, 이상치, AI 피드백을 생성하지 않습니다.
+
+## PWA 및 Play Store AAB
+
+- PWA 주소: `https://mosis-hwanghj09.web.app`
+- Android 패키지명: `com.mosis.pwa`
+- Play Console 업로드 파일: `android/app-release-bundle.aab`
+- Android 빌드: `cd android && npx @bubblewrap/cli build`
+
+앱 업데이트에는 최초 생성된 `android/android.keystore`와
+`android/.signing-passwords.txt`가 계속 필요합니다. 두 파일은 Git에서 제외되어 있으므로
+반드시 별도의 안전한 장소에 함께 백업하세요. Play App Signing을 활성화한 뒤에는 Play
+Console의 앱 서명 SHA-256 인증서를 `public/.well-known/assetlinks.json`에도 추가해야 합니다.

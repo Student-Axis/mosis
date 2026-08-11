@@ -18,7 +18,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, message, firebaseReady, logout, clearMessage } = useApp();
-  const requiresLogin = firebaseReady && !loading && !user && pathname !== "/login";
+  const isPublicPage = pathname === "/login" || pathname === "/privacy";
+  const requiresLogin = firebaseReady && !loading && !user && !isPublicPage;
 
   useEffect(() => {
     if (requiresLogin) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -42,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="page-content">
         {!firebaseReady && <div className="setup-banner"><strong>Firebase 연결 필요</strong><span>환경 변수를 설정해 주세요.</span></div>}
         {children}
+        {pathname !== "/privacy" && <footer className="legal-footer"><Link href="/privacy">개인정보처리방침 · 계정 삭제</Link></footer>}
       </div>
 
       <nav className="bottom-nav" aria-label="주요 메뉴">

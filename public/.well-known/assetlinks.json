@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.mosis.pwa",
+        "sha256_cert_fingerprints": ["85:F0:DA:92:CC:25:4B:65:75:7A:66:B5:B6:4F:BE:CB:9B:4D:CA:67:D0:BA:8E:30:10:AE:9A:48:F5:EF:78:83"]
+      }
+    }]

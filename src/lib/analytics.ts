@@ -41,6 +41,8 @@ function standardDeviation(values: number[]) {
 const QUESTION_POINTS: Record<string, { min: number; max: number; basis: string }> = {
   국어: { min: 2, max: 3, basis: "2·3점 문항 기준" },
   수학: { min: 4, max: 4, basis: "4점 문항 기준" },
+  "수학 공통 모의고사": { min: 4, max: 4, basis: "공통 4점 문항 기준" },
+  "수학 선택 모의고사": { min: 4, max: 4, basis: "선택 4점 문항 기준" },
   "수학 하프 모의고사": { min: 4, max: 4, basis: "고난도 4점 문항 기준" },
   영어: { min: 2, max: 3, basis: "2·3점 문항 기준" },
   한국사: { min: 2, max: 3, basis: "2·3점 문항 기준" },
