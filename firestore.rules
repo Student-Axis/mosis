@@ -47,13 +47,16 @@ service cloud.firestore {
 
     function validWrongReasons(reasons) {
       return reasons is map
-        && reasons.keys().hasOnly(['실수', '발상', '개념', '문제 파악/읽기', '시간 부족'])
+        && reasons.keys().hasOnly(['실수', '발상', '개념', '문제 파악/읽기', '시간 부족', '계산 실수', '조건 누락', '풀이 전략'])
         && reasons.keys().hasAll(['실수', '발상', '개념', '문제 파악/읽기', '시간 부족'])
         && reasons['실수'] is number && reasons['실수'] >= 0 && reasons['실수'] <= 100 && reasons['실수'] % 1 == 0
         && reasons['발상'] is number && reasons['발상'] >= 0 && reasons['발상'] <= 100 && reasons['발상'] % 1 == 0
         && reasons['개념'] is number && reasons['개념'] >= 0 && reasons['개념'] <= 100 && reasons['개념'] % 1 == 0
         && reasons['문제 파악/읽기'] is number && reasons['문제 파악/읽기'] >= 0 && reasons['문제 파악/읽기'] <= 100 && reasons['문제 파악/읽기'] % 1 == 0
-        && reasons['시간 부족'] is number && reasons['시간 부족'] >= 0 && reasons['시간 부족'] <= 100 && reasons['시간 부족'] % 1 == 0;
+        && reasons['시간 부족'] is number && reasons['시간 부족'] >= 0 && reasons['시간 부족'] <= 100 && reasons['시간 부족'] % 1 == 0
+        && (!('계산 실수' in reasons) || (reasons['계산 실수'] is number && reasons['계산 실수'] >= 0 && reasons['계산 실수'] <= 100 && reasons['계산 실수'] % 1 == 0))
+        && (!('조건 누락' in reasons) || (reasons['조건 누락'] is number && reasons['조건 누락'] >= 0 && reasons['조건 누락'] <= 100 && reasons['조건 누락'] % 1 == 0))
+        && (!('풀이 전략' in reasons) || (reasons['풀이 전략'] is number && reasons['풀이 전략'] >= 0 && reasons['풀이 전략'] <= 100 && reasons['풀이 전략'] % 1 == 0));
     }
 
     function validSubjectGoalGrades(grades) {

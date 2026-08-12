@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { EmptyState } from "@/components/empty-state";
 import { calculateAnalytics, estimateQuestionDeviation, type ExamRecord, formatDate } from "@/lib/analytics";
-import { getSubjectMaxScore, isOverallComparisonSubject, KOREAN_LITERATURE_CATEGORIES, KOREAN_LITERATURE_SET_SUBJECT, KOREAN_READING_CATEGORIES, KOREAN_READING_SET_SUBJECT, KOREAN_SECTION_SUBJECTS, KOREAN_SET_SUBJECTS, normalizeSubjectScore } from "@/lib/subjects";
+import { getSubjectMaxScore, isOverallComparisonSubject, KOREAN_LITERATURE_CATEGORIES, KOREAN_LITERATURE_SET_SUBJECT, KOREAN_READING_CATEGORIES, KOREAN_READING_SET_SUBJECT, KOREAN_SECTION_SUBJECTS, KOREAN_SET_SUBJECTS, MATH_MOCK_ANALYSIS_SUBJECT, MATH_MOCK_SUBJECTS, normalizeSubjectScore } from "@/lib/subjects";
 
 const CHART_COLORS = ["#3976c5", "#77a35b", "#e6a34a", "#9569c8", "#d76565", "#4ba6a6", "#8b7658"];
 
@@ -55,14 +55,29 @@ export default function AnalysisPage() {
   const [selectedSubject, setSelectedSubject] = useState("전체");
   const subjects = useMemo(() => {
     const recordedSubjects = new Set(records
-      .filter((record) => !KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number]) && !KOREAN_SET_SUBJECTS.includes(record.subject as (typeof KOREAN_SET_SUBJECTS)[number]))
+      .filter((record) => !KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number])
+        && !KOREAN_SET_SUBJECTS.includes(record.subject as (typeof KOREAN_SET_SUBJECTS)[number])
+        && !MATH_MOCK_SUBJECTS.includes(record.subject as (typeof MATH_MOCK_SUBJECTS)[number]))
       .map((record) => record.subject ?? "미분류"));
     if (records.some((record) => KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number]) || KOREAN_SET_SUBJECTS.includes(record.subject as (typeof KOREAN_SET_SUBJECTS)[number]))) recordedSubjects.add("국어");
+    if (records.some((record) => MATH_MOCK_SUBJECTS.includes(record.subject as (typeof MATH_MOCK_SUBJECTS)[number]))) recordedSubjects.add(MATH_MOCK_ANALYSIS_SUBJECT);
     return Array.from(recordedSubjects);
   }, [records]);
   const overallRecords = useMemo(() => records.filter((record) => isOverallComparisonSubject(record.subject)), [records]);
   const overallSubjectCount = useMemo(() => new Set(overallRecords.map((record) => record.subject)).size, [overallRecords]);
-  const filteredRecords = useMemo(() => selectedSubject === "전체" ? overallRecords : records.filter((record) => (record.subject ?? "미분류") === selectedSubject), [overallRecords, records, selectedSubject]);
+  const filteredRecords = useMemo(() => {
+    if (selectedSubject === "전체") return overallRecords;
+    if (selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT) {
+      return records
+        .filter((record) => MATH_MOCK_SUBJECTS.includes(record.subject as (typeof MATH_MOCK_SUBJECTS)[number]))
+        .map((record) => ({
+          ...record,
+          score: normalizeSubjectScore(record.score, record.subject),
+          title: `${record.title} · ${record.subject?.replace("수학 ", "")} ${record.score}/${getSubjectMaxScore(record.subject)}`,
+        }));
+    }
+    return records.filter((record) => (record.subject ?? "미분류") === selectedSubject);
+  }, [overallRecords, records, selectedSubject]);
   const analytics = useMemo(() => calculateAnalytics(filteredRecords), [filteredRecords]);
   const subjectsByScore = useMemo(() => [...analytics.subjectStats].sort((first, second) => first.scoreRank - second.scoreRank), [analytics.subjectStats]);
   const frequencySubjects = useMemo(() => [...analytics.subjectStats].sort((first, second) => second.count - first.count), [analytics.subjectStats]);
@@ -121,6 +136,7 @@ export default function AnalysisPage() {
           : `최근 점수 기준 목표까지 ${Math.abs(latestGoalGap!)}점 남았습니다.`;
   const trendRecords = filteredRecords.slice(0, 10).reverse();
   const trendScores = trendRecords.map((record) => record.score);
+  const formatDisplayedScore = (score: number) => selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT ? score.toFixed(1) : score.toString();
   const trendScaleScores = selectedGoalScore === null ? trendScores : [...trendScores, selectedGoalScore];
   const trendMinimum = trendScaleScores.length ? Math.min(...trendScaleScores) : 0;
   const trendMaximum = trendScaleScores.length ? Math.max(...trendScaleScores) : 100;
@@ -155,6 +171,21 @@ export default function AnalysisPage() {
   };
   const koreanRadarPolygon = koreanSectionStats.map((section, index) => { const point = koreanRadarPoint(index, section.normalizedScore); return `${point.x},${point.y}`; }).join(" ");
   const koreanSectionRecordCount = koreanSectionStats.reduce((sum, section) => sum + section.count, 0);
+  const mathMockStats = useMemo(() => MATH_MOCK_SUBJECTS.map((subject) => {
+    const subjectRecords = records.filter((record) => record.subject === subject);
+    const maxScore = getSubjectMaxScore(subject);
+    const averageScore = subjectRecords.length ? subjectRecords.reduce((sum, record) => sum + record.score, 0) / subjectRecords.length : null;
+    const latestScore = subjectRecords[0]?.score ?? null;
+    return {
+      subject,
+      count: subjectRecords.length,
+      maxScore,
+      averageScore,
+      latestScore,
+      normalizedScore: averageScore === null ? 0 : normalizeSubjectScore(averageScore, subject),
+    };
+  }), [records]);
+  const mathMockRecordCount = mathMockStats.reduce((sum, section) => sum + section.count, 0);
   const goalComparisons = useMemo(() => Object.entries(goalScores).filter(([subject]) => isOverallComparisonSubject(subject)).map(([subject, goalScore]) => {
     const subjectRecords = records.filter((record) => record.subject === subject);
     const averageScore = subjectRecords.length ? subjectRecords.reduce((sum, record) => sum + record.score, 0) / subjectRecords.length : null;
@@ -182,8 +213,8 @@ export default function AnalysisPage() {
         <small>{selectedSubject === "전체" ? `${overallSubjectCount}개 과목 · ${overallRecords.length}개 기록 비교 중` : `${selectedSubject} ${filteredRecords.length}개 기록 분석 중`}</small>
       </section>
       {selectedSubject !== "전체" && <section className="analysis-summary">
-        <article><Gauge size={17} /><span>평균 점수</span><strong>{analytics.averageScore === null ? "—" : `${analytics.averageScore.toFixed(1)}점`}</strong></article>
-        <article><Award size={17} /><span>최고 점수</span><strong>{analytics.bestScore === null ? "—" : `${analytics.bestScore}점`}</strong></article>
+        <article><Gauge size={17} /><span>{selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT ? "평균 환산 점수" : "평균 점수"}</span><strong>{analytics.averageScore === null ? "—" : `${analytics.averageScore.toFixed(1)}점`}</strong></article>
+        <article><Award size={17} /><span>{selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT ? "최고 환산 점수" : "최고 점수"}</span><strong>{analytics.bestScore === null ? "—" : `${analytics.bestScore.toFixed(selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT ? 1 : 0)}점`}</strong></article>
         <article><Clock3 size={17} /><span>평균 시간 사용</span><strong>{analytics.averageTimeRatio === null ? "—" : `${analytics.averageTimeRatio.toFixed(0)}%`}</strong></article>
         <article><TrendingUp size={17} /><span>최근 상승폭</span><strong>{analytics.trendDifference === null ? "—" : `${analytics.trendDifference > 0 ? "+" : ""}${analytics.trendDifference.toFixed(1)}점`}</strong></article>
       </section>}
@@ -323,14 +354,25 @@ export default function AnalysisPage() {
       </section>}
       {selectedSubject === "국어" && <KoreanCategoryRadar title="국어 독서 카테고리" subject={KOREAN_READING_SET_SUBJECT} categories={KOREAN_READING_CATEGORIES} records={records} />}
       {selectedSubject === "국어" && <KoreanCategoryRadar title="국어 문학 카테고리" subject={KOREAN_LITERATURE_SET_SUBJECT} categories={KOREAN_LITERATURE_CATEGORIES} records={records} />}
+      {selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT && <section className="content-card">
+        <div className="section-heading"><div><span>MATH MOCK COMPARISON</span><h2>수학 공통 · 선택 비교</h2></div><span className="count-badge">공통 74 · 선택 26</span></div>
+        {mathMockRecordCount > 0 ? <div className="math-mock-comparison">
+          {mathMockStats.map((section) => <article key={section.subject}>
+            <div className="math-mock-heading"><span><strong>{section.subject.replace("수학 ", "").replace(" 모의고사", "")}</strong><small>{section.count}회 기록</small></span><em>{section.averageScore === null ? "기록 없음" : `${section.normalizedScore.toFixed(1)}%`}</em></div>
+            <div className="math-mock-bar" aria-label={`${section.subject} 평균 만점 비율 ${section.normalizedScore.toFixed(1)}%`}><i style={{ width: `${section.normalizedScore}%` }} /></div>
+            <div className="math-mock-values"><span><small>원점수 평균</small><strong>{section.averageScore === null ? "—" : `${section.averageScore.toFixed(1)}/${section.maxScore}`}</strong></span><span><small>최근 점수</small><strong>{section.latestScore === null ? "—" : `${section.latestScore}/${section.maxScore}`}</strong></span></div>
+          </article>)}
+          <p>서로 다른 만점을 공정하게 비교하도록 막대와 상단 분석은 100점 비율로 환산하고, 실제 원점수도 함께 표시합니다.</p>
+        </div> : <EmptyState message="수학 공통 또는 선택 모의고사 기록을 추가하면 서로 비교할 수 있습니다" />}
+      </section>}
       {selectedSubject !== "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>CORRELATION</span><h2>풀이 시간 대비 점수</h2></div><strong className="large-stat">{analytics.correlation === null ? "—" : analytics.correlation.toFixed(2)}</strong></div>
-        {filteredRecords.length >= 2 ? <><div className="scatter-legend"><span><i />일반 기록</span><span><i className="outlier" />이상치</span></div><div className="scatter-chart"><span className="axis-title axis-score">점수</span><span className="axis-title axis-time">시간 비율</span>{filteredRecords.map((record) => { const ratio = Math.min(100, Math.round((record.usedMinutes / record.totalMinutes) * 100)); const isOutlier = analytics.outliers.some((outlier) => outlier.id === record.id); return <i className={isOutlier ? "outlier-point" : ""} key={record.id} title={`${record.title}: ${record.score}점, ${ratio}%`} style={{ left: `${ratio}%`, bottom: `${record.score}%` }}>{isOutlier && <b>{record.score}</b>}</i>; })}</div></> : <EmptyState message="2회 이상 기록하면 분포를 확인할 수 있습니다" />}
+        {filteredRecords.length >= 2 ? <><div className="scatter-legend"><span><i />일반 기록</span><span><i className="outlier" />이상치</span></div><div className="scatter-chart"><span className="axis-title axis-score">점수</span><span className="axis-title axis-time">시간 비율</span>{filteredRecords.map((record) => { const ratio = Math.min(100, Math.round((record.usedMinutes / record.totalMinutes) * 100)); const isOutlier = analytics.outliers.some((outlier) => outlier.id === record.id); return <i className={isOutlier ? "outlier-point" : ""} key={record.id} title={`${record.title}: ${formatDisplayedScore(record.score)}점, ${ratio}%`} style={{ left: `${ratio}%`, bottom: `${record.score}%` }}>{isOutlier && <b>{formatDisplayedScore(record.score)}</b>}</i>; })}</div></> : <EmptyState message="2회 이상 기록하면 분포를 확인할 수 있습니다" />}
       </section>}
       {selectedSubject !== "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>CONSISTENCY</span><h2>점수 추이 · 일관성</h2></div><div className="consistency"><small>표준편차</small><strong>{analytics.standardDeviation === null ? "—" : `${analytics.standardDeviation.toFixed(1)}점`}</strong></div></div>
         {trendRecords.length ? <div className="stock-trend">
-          <div className="stock-quote"><span>최근 점수<strong>{trendScores.at(-1)}점</strong></span>{latestChange !== null && <em className={latestChange >= 0 ? "up" : "down"}>{latestChange > 0 ? "+" : ""}{latestChange.toFixed(0)}점</em>}</div>
+          <div className="stock-quote"><span>최근 점수<strong>{formatDisplayedScore(trendScores.at(-1)!)}점</strong></span>{latestChange !== null && <em className={latestChange >= 0 ? "up" : "down"}>{latestChange > 0 ? "+" : ""}{latestChange.toFixed(selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT ? 1 : 0)}점</em>}</div>
           <div className="stock-chart-frame">
             <div className="stock-y-axis"><span>{trendCeiling}</span><span>{Math.round((trendCeiling + trendFloor) / 2)}</span><span>{trendFloor}</span></div>
             <svg viewBox="0 0 100 58" preserveAspectRatio="none" role="img" aria-label={`${selectedSubject} 최근 점수 추이`}>
@@ -339,7 +381,7 @@ export default function AnalysisPage() {
               {goalLineY !== null && <line className="stock-target" x1="4" y1={goalLineY} x2="96" y2={goalLineY} />}
               {trendCoordinates.length > 1 && <path className="stock-line" d={`M ${trendLine}`} />}
               {trendCoordinates.length === 1 && <><path className="stock-point-ring" d={`M ${trendCoordinates[0].x} ${trendCoordinates[0].y} h .001`} /><path className="stock-line-single" d={`M ${trendCoordinates[0].x} ${trendCoordinates[0].y} h .001`} /></>}
-              {trendCoordinates.length > 0 && <><line className="stock-latest-guide" x1={trendCoordinates.at(-1)!.x} y1={trendCoordinates.at(-1)!.y} x2={trendCoordinates.at(-1)!.x} y2="54" /><path className="stock-point-ring" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`} /><path className="stock-latest-point" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`}><title>{trendCoordinates.at(-1)!.record.date} · {trendCoordinates.at(-1)!.record.score}점</title></path></>}
+              {trendCoordinates.length > 0 && <><line className="stock-latest-guide" x1={trendCoordinates.at(-1)!.x} y1={trendCoordinates.at(-1)!.y} x2={trendCoordinates.at(-1)!.x} y2="54" /><path className="stock-point-ring" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`} /><path className="stock-latest-point" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`}><title>{trendCoordinates.at(-1)!.record.date} · {formatDisplayedScore(trendCoordinates.at(-1)!.record.score)}점</title></path></>}
             </svg>
           </div>
           <div className="stock-dates stock-exam-index">{trendRecords.map((record, index) => <small key={record.id} title={`${formatDate(record.date)} · ${record.title}`}>{index + 1}회</small>)}</div>
@@ -354,7 +396,7 @@ export default function AnalysisPage() {
       </section>}
       {selectedSubject !== "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>OUTLIERS</span><h2>이상치</h2></div><span className="count-badge">{analytics.outliers.length}개</span></div>
-        {filteredRecords.length ? <div className="outlier-list">{analytics.outliers.length ? analytics.outliers.map((record) => <div key={record.id}><Activity size={16} /><span><strong>{record.title} · {record.score}점</strong><small>{record.reason} · 시간 {Math.round((record.usedMinutes / record.totalMinutes) * 100)}%</small></span></div>) : <p>현재 통계 기준에서 발견된 이상치가 없습니다.</p>}</div> : <EmptyState message="기록 후 이상치를 탐지합니다" />}
+        {filteredRecords.length ? <div className="outlier-list">{analytics.outliers.length ? analytics.outliers.map((record) => <div key={record.id}><Activity size={16} /><span><strong>{record.title} · {formatDisplayedScore(record.score)}점</strong><small>{record.reason} · 시간 {Math.round((record.usedMinutes / record.totalMinutes) * 100)}%</small></span></div>) : <p>현재 통계 기준에서 발견된 이상치가 없습니다.</p>}</div> : <EmptyState message="기록 후 이상치를 탐지합니다" />}
       </section>}
     </div>
   );

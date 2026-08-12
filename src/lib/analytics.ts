@@ -1,6 +1,15 @@
 import { getSubjectMaxScore, normalizeSubjectScore } from "@/lib/subjects";
 
-export const WRONG_REASONS = ["실수", "발상", "개념", "문제 파악/읽기", "시간 부족"] as const;
+export const WRONG_REASONS = [
+  "실수",
+  "발상",
+  "개념",
+  "문제 파악/읽기",
+  "시간 부족",
+  "계산 실수",
+  "조건 누락",
+  "풀이 전략",
+] as const;
 export type WrongReason = (typeof WRONG_REASONS)[number];
 export type WrongReasonCounts = Record<WrongReason, number>;
 

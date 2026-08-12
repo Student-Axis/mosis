@@ -269,6 +269,21 @@ button { cursor: pointer; }
 .radar-values i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
 .radar-values strong { color: var(--ink); font-size: 8px; }
 .radar-chart > p { margin: 12px 0 0; color: var(--muted); font-size: 8px; line-height: 1.5; text-align: center; }
+.math-mock-comparison { display: grid; gap: 10px; margin-top: 16px; }
+.math-mock-comparison article { padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: #f9faf7; }
+.math-mock-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.math-mock-heading span, .math-mock-heading strong, .math-mock-heading small { display: block; }
+.math-mock-heading strong { font-size: 12px; }
+.math-mock-heading small { margin-top: 4px; color: var(--muted); font-size: 8px; }
+.math-mock-heading em { color: var(--green); font-size: 18px; font-style: normal; font-weight: 900; }
+.math-mock-bar { height: 9px; margin-top: 14px; overflow: hidden; border-radius: 99px; background: #e8ede5; }
+.math-mock-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--green), #91b05f); }
+.math-mock-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.math-mock-values span { padding: 9px; border-radius: 9px; background: #fff; }
+.math-mock-values small, .math-mock-values strong { display: block; }
+.math-mock-values small { color: var(--muted); font-size: 7px; }
+.math-mock-values strong { margin-top: 4px; font-size: 10px; }
+.math-mock-comparison > p { margin: 1px 2px 0; color: var(--muted); font-size: 8px; line-height: 1.55; }
 .exam-pie-layout { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); align-items: center; gap: 28px; margin-top: 20px; }
 .exam-pie { width: min(100%, 240px); aspect-ratio: 1; justify-self: center; border: 8px solid #fff; border-radius: 50%; box-shadow: 0 8px 26px rgba(31,55,38,.12); }
 .exam-pie-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
@@ -570,6 +585,9 @@ button { cursor: pointer; }
 .radar-label { font-size: 5.2px; }
 .radar-values span, .radar-values strong, .radar-chart > p,
 .density-chart > div, .density-chart p { font-size: 13px; }
+.math-mock-heading strong { font-size: 16px; }
+.math-mock-heading small, .math-mock-values small, .math-mock-comparison > p { font-size: 13px; }
+.math-mock-values strong { font-size: 15px; }
 
 .auth-panel > p, .auth-actions button, .auth-home-link { font-size: 15px; }
 .auth-privacy, .anonymous-button small, .login-setup-warning small { font-size: 13px; }
@@ -597,6 +615,8 @@ button { cursor: pointer; }
 
 @media (min-width: 720px) {
   .page-content { padding-inline: 24px; }
+  .math-mock-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .math-mock-comparison > p { grid-column: 1 / -1; }
   .metric-grid { grid-template-columns: repeat(4, 1fr); }
   .quick-grid { grid-template-columns: repeat(4, 1fr); }
   .record-primary-grid, .optional-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

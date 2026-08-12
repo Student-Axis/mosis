@@ -11,10 +11,11 @@ export const KOREAN_LITERATURE_CATEGORIES = ["고전소설", "고전시가", "�
 export const KOREAN_SET_SUBJECTS = [KOREAN_READING_SET_SUBJECT, KOREAN_LITERATURE_SET_SUBJECT] as const;
 export const MATH_COMMON_MOCK_SUBJECT = "수학 공통 모의고사";
 export const MATH_ELECTIVE_MOCK_SUBJECT = "수학 선택 모의고사";
+export const MATH_MOCK_ANALYSIS_SUBJECT = "수학 모의고사";
+export const MATH_MOCK_SUBJECTS = [MATH_COMMON_MOCK_SUBJECT, MATH_ELECTIVE_MOCK_SUBJECT] as const;
 export const SCORE_ONLY_SUBJECTS = [
   ...KOREAN_SET_SUBJECTS,
-  MATH_COMMON_MOCK_SUBJECT,
-  MATH_ELECTIVE_MOCK_SUBJECT,
+  ...MATH_MOCK_SUBJECTS,
 ] as const;
 export const isScoreOnlySubject = (subject: string) =>
   SCORE_ONLY_SUBJECTS.includes(subject as (typeof SCORE_ONLY_SUBJECTS)[number]);
