@@ -6,13 +6,14 @@ import Link from "next/link";
 import { ChevronRight, ClipboardList, Plus } from "lucide-react";
 import { useApp } from "@/components/app-provider";
 import { WRONG_REASONS, type WrongReasonCounts } from "@/lib/analytics";
-import { getKoreanSetCategories, getSubjectMaxScore, isScoreOnlySubject, KOREAN_SET_SUBJECTS, SUBJECTS_BY_GRADING_SYSTEM, SUBJECT_TIMES } from "@/lib/subjects";
+import { getKoreanSetCategories, getSubjectMaxScore, isScoreOnlySubject, KOREAN_READING_MAX_SCORES, KOREAN_READING_SET_SUBJECT, KOREAN_SET_SUBJECTS, SUBJECTS_BY_GRADING_SYSTEM, SUBJECT_TIMES } from "@/lib/subjects";
 
 const TIME_OPTIONS = [30, 40, 50, 70, 80, 100];
 const SUBJECT_SESSION_KEY = "mosis:selected-subject";
-const INITIAL = { title: "", subject: "국어", category: "", resultType: "grade", gradingSystem: "5", grade: "", rank: "", date: "", score: "", usedMinutes: "80", totalMinutes: "80" };
+const INITIAL = { title: "", subject: "국어", category: "", maxScore: "", resultType: "grade", gradingSystem: "5", grade: "", rank: "", date: "", score: "", usedMinutes: "80", totalMinutes: "80" };
 const today = () => new Date().toLocaleDateString("en-CA");
 const createWrongReasonCounts = () => Object.fromEntries(WRONG_REASONS.map((reason) => [reason, 0])) as WrongReasonCounts;
+const getInitialMaxScore = (subject: string, category = "") => subject === KOREAN_READING_SET_SUBJECT ? (category === "독서론" ? "7" : "9") : "";
 
 export default function RecordsPage() {
   const { user, addExam, gradingSystem, saveGradingSystem } = useApp();
@@ -22,7 +23,8 @@ export default function RecordsPage() {
   const [error, setError] = useState<string | null>(null);
   const availableSubjects = SUBJECTS_BY_GRADING_SYSTEM[Number(form.gradingSystem) as 5 | 9];
   const availableCategories = getKoreanSetCategories(form.subject);
-  const maxScore = getSubjectMaxScore(form.subject);
+  const hasSelectableMaxScore = form.subject === KOREAN_READING_SET_SUBJECT;
+  const maxScore = hasSelectableMaxScore ? Number(form.maxScore) : getSubjectMaxScore(form.subject);
 
   useEffect(() => {
     const savedSubject = sessionStorage.getItem(SUBJECT_SESSION_KEY);
@@ -30,7 +32,8 @@ export default function RecordsPage() {
     const subject = savedSubject && (subjects as readonly string[]).includes(savedSubject) ? savedSubject : subjects[0];
     const minutes = String(SUBJECT_TIMES[subject]);
     const categories = getKoreanSetCategories(subject);
-    setForm((current) => ({ ...current, subject, category: categories[0] ?? "", gradingSystem: String(gradingSystem), resultType: isScoreOnlySubject(subject) ? "none" : subject === "기타" ? current.resultType : "grade", usedMinutes: minutes, totalMinutes: minutes, date: current.date || today() }));
+    const category = categories[0] ?? "";
+    setForm((current) => ({ ...current, subject, category, maxScore: getInitialMaxScore(subject, category), gradingSystem: String(gradingSystem), resultType: isScoreOnlySubject(subject) ? "none" : subject === "기타" ? current.resultType : "grade", usedMinutes: minutes, totalMinutes: minutes, date: current.date || today() }));
   }, [gradingSystem]);
 
   const update = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
@@ -59,8 +62,8 @@ export default function RecordsPage() {
         : resultType === "rank"
           ? { resultType: "rank" as const, rank }
           : { resultType: "none" as const };
-      await addExam({ title: form.title.trim().slice(0, 80) || `${form.subject} ${form.category ? `#${form.category}` : ""}`.trim(), subject: form.subject, category: form.category || undefined, ...result, date: form.date || today(), score, usedMinutes, totalMinutes, wrongReasons });
-      setForm({ ...INITIAL, subject: form.subject, category: form.category, gradingSystem: String(gradingSystem), resultType, usedMinutes: form.totalMinutes, totalMinutes: form.totalMinutes, date: today() });
+      await addExam({ title: form.title.trim().slice(0, 80) || `${form.subject} ${form.category ? `#${form.category}` : ""}`.trim(), subject: form.subject, category: form.category || undefined, maxScore: hasSelectableMaxScore ? maxScore : undefined, ...result, date: form.date || today(), score, usedMinutes, totalMinutes, wrongReasons });
+      setForm({ ...INITIAL, subject: form.subject, category: form.category, maxScore: form.maxScore, gradingSystem: String(gradingSystem), resultType, usedMinutes: form.totalMinutes, totalMinutes: form.totalMinutes, date: today() });
       setWrongReasons(createWrongReasonCounts());
     } catch (saveError) {
       console.error("시험 기록 저장 실패", saveError);
@@ -79,16 +82,17 @@ export default function RecordsPage() {
       <form className="content-card record-form" onSubmit={submit}>
         <div className="section-heading"><div><span>QUICK RECORD</span><h2>시험 결과 입력</h2></div><Plus size={19} /></div>
         <div className="record-primary-grid">
-          <label>등급제<select value={form.gradingSystem} onChange={(e) => { const system = Number(e.target.value) as 5 | 9; const subjects = SUBJECTS_BY_GRADING_SYSTEM[system]; setWrongReasons(createWrongReasonCounts()); setForm((current) => { const subject = (subjects as readonly string[]).includes(current.subject) ? current.subject : subjects[0]; const categories = getKoreanSetCategories(subject); const minutes = String(SUBJECT_TIMES[subject]); sessionStorage.setItem(SUBJECT_SESSION_KEY, subject); return { ...current, gradingSystem: e.target.value, subject, category: categories[0] ?? "", resultType: isScoreOnlySubject(subject) ? "none" : subject === "기타" ? current.resultType : "grade", grade: "", rank: "", score: subject === current.subject ? current.score : "", usedMinutes: minutes, totalMinutes: minutes }; }); void saveGradingSystem(system); }}><option value="5">5등급제</option><option value="9">9등급제</option></select></label>
-          <label>과목<select value={form.subject} onChange={(e) => { const subject = e.target.value; const categories = getKoreanSetCategories(subject); const minutes = String(SUBJECT_TIMES[subject]); sessionStorage.setItem(SUBJECT_SESSION_KEY, subject); setWrongReasons(createWrongReasonCounts()); setForm((current) => ({ ...current, subject, category: categories[0] ?? "", resultType: isScoreOnlySubject(subject) ? "none" : subject === "기타" ? current.resultType : "grade", grade: "", rank: "", score: "", usedMinutes: minutes, totalMinutes: minutes })); }}>{availableSubjects.map((subject) => <option value={subject} key={subject}>{subject}</option>)}</select></label>
+          <label>등급제<select value={form.gradingSystem} onChange={(e) => { const system = Number(e.target.value) as 5 | 9; const subjects = SUBJECTS_BY_GRADING_SYSTEM[system]; setWrongReasons(createWrongReasonCounts()); setForm((current) => { const subject = (subjects as readonly string[]).includes(current.subject) ? current.subject : subjects[0]; const categories = getKoreanSetCategories(subject); const category = categories[0] ?? ""; const minutes = String(SUBJECT_TIMES[subject]); sessionStorage.setItem(SUBJECT_SESSION_KEY, subject); return { ...current, gradingSystem: e.target.value, subject, category, maxScore: getInitialMaxScore(subject, category), resultType: isScoreOnlySubject(subject) ? "none" : subject === "기타" ? current.resultType : "grade", grade: "", rank: "", score: subject === current.subject ? current.score : "", usedMinutes: minutes, totalMinutes: minutes }; }); void saveGradingSystem(system); }}><option value="5">5등급제</option><option value="9">9등급제</option></select></label>
+          <label>과목<select value={form.subject} onChange={(e) => { const subject = e.target.value; const categories = getKoreanSetCategories(subject); const category = categories[0] ?? ""; const minutes = String(SUBJECT_TIMES[subject]); sessionStorage.setItem(SUBJECT_SESSION_KEY, subject); setWrongReasons(createWrongReasonCounts()); setForm((current) => ({ ...current, subject, category, maxScore: getInitialMaxScore(subject, category), resultType: isScoreOnlySubject(subject) ? "none" : subject === "기타" ? current.resultType : "grade", grade: "", rank: "", score: "", usedMinutes: minutes, totalMinutes: minutes })); }}>{availableSubjects.map((subject) => <option value={subject} key={subject}>{subject}</option>)}</select></label>
         </div>
-        {!!availableCategories.length && <div className="category-section"><span>카테고리</span><div className="category-tags">{availableCategories.map((category) => <button className={form.category === category ? "active" : ""} type="button" key={category} onClick={() => update("category", category)}>#{category}</button>)}</div></div>}
+        {!!availableCategories.length && <div className="category-section"><span>카테고리</span><div className="category-tags">{availableCategories.map((category) => <button className={form.category === category ? "active" : ""} type="button" key={category} onClick={() => setForm((current) => ({ ...current, category, maxScore: getInitialMaxScore(current.subject, category), score: "" }))}>#{category}</button>)}</div></div>}
         <div className="input-cluster">
           <span>성적</span>
           {form.subject === "기타" && <label>성적 기준<select value={form.resultType} onChange={(e) => setForm((current) => ({ ...current, resultType: e.target.value, grade: "", rank: "" }))}><option value="grade">등급</option><option value="rank">등수</option><option value="none">미선택</option></select></label>}
           <div className="form-grid paired-fields">
             {form.resultType === "grade" && <label>받은 등급<select value={form.grade} onChange={(e) => update("grade", e.target.value)} required><option value="">선택</option>{Array.from({ length: Number(form.gradingSystem) }, (_, index) => index + 1).map((grade) => <option value={grade} key={grade}>{grade}등급</option>)}</select></label>}
             {form.resultType === "rank" && <label>받은 등수<input type="number" min="1" step="1" inputMode="numeric" value={form.rank} onChange={(e) => update("rank", e.target.value)} placeholder="예: 12" required /></label>}
+            {hasSelectableMaxScore && <label>만점 점수<select value={form.maxScore} onChange={(e) => setForm((current) => ({ ...current, maxScore: e.target.value, score: "" }))}>{KOREAN_READING_MAX_SCORES.map((score) => <option value={score} key={score}>{score}점</option>)}</select></label>}
             <label>점수<input type="number" min="0" max={maxScore} inputMode="decimal" value={form.score} onChange={(e) => update("score", e.target.value)} placeholder={`0–${maxScore}`} required /></label>
           </div>
         </div>

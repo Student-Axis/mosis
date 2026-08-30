@@ -1,14 +1,20 @@
 "use client";
 
-import { Activity, Award, CalendarDays, Clock3, Gauge, Scale, Target, TrendingUp } from "lucide-react";
+import { Award, CalendarDays, Clock3, Gauge, Scale, Target, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { EmptyState } from "@/components/empty-state";
 import { calculateAnalytics, estimateQuestionDeviation, type ExamRecord, formatDate } from "@/lib/analytics";
-import { getSubjectMaxScore, isOverallComparisonSubject, KOREAN_LITERATURE_CATEGORIES, KOREAN_LITERATURE_SET_SUBJECT, KOREAN_READING_CATEGORIES, KOREAN_READING_SET_SUBJECT, KOREAN_SECTION_SUBJECTS, KOREAN_SET_SUBJECTS, MATH_MOCK_ANALYSIS_SUBJECT, MATH_MOCK_SUBJECTS, normalizeSubjectScore } from "@/lib/subjects";
+import { getSubjectMaxScore, isOverallComparisonSubject, KOREAN_LITERATURE_CATEGORIES, KOREAN_LITERATURE_SET_SUBJECT, KOREAN_READING_CATEGORIES, KOREAN_READING_MAX_SCORES, KOREAN_READING_SET_SUBJECT, KOREAN_SECTION_SUBJECTS, KOREAN_SET_SUBJECTS, MATH_MOCK_ANALYSIS_SUBJECT, MATH_MOCK_SUBJECTS, normalizeSubjectScore } from "@/lib/subjects";
 
 const CHART_COLORS = ["#3976c5", "#77a35b", "#e6a34a", "#9569c8", "#d76565", "#4ba6a6", "#8b7658"];
+
+function getNiceChartStep(roughStep: number) {
+  const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, roughStep)));
+  const normalizedStep = roughStep / magnitude;
+  return (normalizedStep <= 1 ? 1 : normalizedStep <= 2 ? 2 : normalizedStep <= 5 ? 5 : 10) * magnitude;
+}
 
 function percentile(values: number[], ratio: number) {
   if (!values.length) return 0;
@@ -20,11 +26,20 @@ function percentile(values: number[], ratio: number) {
 }
 
 function KoreanCategoryRadar({ title, subject, categories, records }: { title: string; subject: string; categories: readonly string[]; records: ExamRecord[] }) {
-  const maxScore = getSubjectMaxScore(subject);
+  const defaultMaxScore = getSubjectMaxScore(subject);
   const stats = categories.map((category) => {
     const categoryRecords = records.filter((record) => record.subject === subject && record.category === category);
     const averageScore = categoryRecords.length ? categoryRecords.reduce((sum, record) => sum + record.score, 0) / categoryRecords.length : null;
-    return { category, count: categoryRecords.length, averageScore, normalizedScore: averageScore === null ? 0 : (averageScore / maxScore) * 100 };
+    const normalizedScore = categoryRecords.length
+      ? categoryRecords.reduce((sum, record) => sum + normalizeSubjectScore(record.score, subject, record.maxScore), 0) / categoryRecords.length
+      : 0;
+    const maxScores = Array.from(new Set(categoryRecords.map((record) => record.maxScore ?? defaultMaxScore))).sort((first, second) => first - second);
+    const scoreLabel = averageScore === null
+      ? "기록 없음"
+      : maxScores.length === 1
+        ? `${averageScore.toFixed(1)}/${maxScores[0]}`
+        : `${normalizedScore.toFixed(1)}%`;
+    return { category, count: categoryRecords.length, normalizedScore, scoreLabel, maxScores };
   });
   const recordCount = stats.reduce((sum, item) => sum + item.count, 0);
   const point = (index: number, value: number, radius = 34) => {
@@ -41,11 +56,11 @@ function KoreanCategoryRadar({ title, subject, categories, records }: { title: s
         {[20, 40, 60, 80, 100].map((level) => <polygon className="radar-grid" key={level} points={stats.map((_, index) => { const position = point(index, level); return `${position.x},${position.y}`; }).join(" ")} />)}
         {stats.map((item, index) => { const edge = point(index, 100); return <line className="radar-axis" key={item.category} x1="50" y1="50" x2={edge.x} y2={edge.y} />; })}
         <polygon className="radar-data" points={polygon} />
-        {stats.map((item, index) => { const position = point(index, item.normalizedScore); return <circle className="radar-point" key={item.category} cx={position.x} cy={position.y} r="1.25"><title>#{item.category} 평균 {item.averageScore === null ? "기록 없음" : `${item.averageScore.toFixed(1)}/${maxScore}점`}</title></circle>; })}
+        {stats.map((item, index) => { const position = point(index, item.normalizedScore); return <circle className="radar-point" key={item.category} cx={position.x} cy={position.y} r="1.25"><title>#{item.category} 평균 {item.scoreLabel}{item.maxScores.length > 1 ? ` · ${item.maxScores.join("·")}점 만점 기록` : ""}</title></circle>; })}
         {stats.map((item, index) => { const label = point(index, 100, 42); const anchor = label.x > 53 ? "start" : label.x < 47 ? "end" : "middle"; return <text className="radar-label" key={item.category} x={label.x} y={label.y} textAnchor={anchor} dominantBaseline="middle">#{item.category}</text>; })}
       </svg>
-      <div className="radar-values">{stats.map((item) => <span key={item.category}><i />#{item.category}<strong>{item.averageScore === null ? "기록 없음" : `${item.averageScore.toFixed(1)}/${maxScore}`}</strong></span>)}</div>
-      <p>카테고리별 1세트 평균 점수를 {maxScore}점 만점 비율로 비교합니다.</p>
+      <div className="radar-values">{stats.map((item) => <span key={item.category}><i />#{item.category}<strong>{item.scoreLabel}</strong></span>)}</div>
+      <p>{subject === KOREAN_READING_SET_SUBJECT ? `기록별로 선택한 ${KOREAN_READING_MAX_SCORES.join("·")}점 만점 비율을 기준으로 비교합니다.` : `카테고리별 1세트 평균 점수를 ${defaultMaxScore}점 만점 비율로 비교합니다.`}</p>
     </div> : <EmptyState message={`${subject} 기록을 추가하면 카테고리 레이더를 확인할 수 있습니다`} />}
   </section>;
 }
@@ -55,7 +70,7 @@ export default function AnalysisPage() {
   const [selectedSubject, setSelectedSubject] = useState("전체");
   const subjects = useMemo(() => {
     const recordedSubjects = new Set(records
-      .filter((record) => !KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number])
+      .filter((record) => (!KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number]) || record.subject === "국어 선택과목")
         && !KOREAN_SET_SUBJECTS.includes(record.subject as (typeof KOREAN_SET_SUBJECTS)[number])
         && !MATH_MOCK_SUBJECTS.includes(record.subject as (typeof MATH_MOCK_SUBJECTS)[number]))
       .map((record) => record.subject ?? "미분류"));
@@ -93,10 +108,10 @@ export default function AnalysisPage() {
   const pieGradient = pieSlices.length ? `conic-gradient(${pieSlices.map((slice) => `${slice.color} ${slice.start}% ${slice.end}%`).join(", ")})` : "none";
   const boxPlotSubjects = useMemo(() => subjectsByScore.map((subject) => {
     const subjectRecords = overallRecords.filter((record) => record.subject === subject.subject);
-    const scores = subjectRecords.map((record) => normalizeSubjectScore(record.score, record.subject));
+    const scores = subjectRecords.map((record) => normalizeSubjectScore(record.score, record.subject, record.maxScore));
     return {
       subject: subject.subject,
-      scores: subjectRecords.map((record) => ({ id: record.id, title: record.title, rawScore: record.score, normalizedScore: normalizeSubjectScore(record.score, record.subject) })),
+      scores: subjectRecords.map((record) => ({ id: record.id, title: record.title, rawScore: record.score, normalizedScore: normalizeSubjectScore(record.score, record.subject, record.maxScore) })),
       minimum: Math.min(...scores),
       firstQuartile: percentile(scores, .25),
       median: percentile(scores, .5),
@@ -105,18 +120,16 @@ export default function AnalysisPage() {
     };
   }), [overallRecords, subjectsByScore]);
   const subjectTrendMultiples = useMemo(() => subjectsByScore.map((subject, subjectIndex) => {
-    const subjectRecords = overallRecords.filter((record) => record.subject === subject.subject).slice(0, 10).reverse();
+    const subjectRecords = overallRecords.filter((record) => record.subject === subject.subject).reverse();
     const points = subjectRecords.map((record, index) => ({
       record,
-      score: normalizeSubjectScore(record.score, record.subject),
+      score: normalizeSubjectScore(record.score, record.subject, record.maxScore),
       x: subjectRecords.length === 1 ? 50 : 5 + (index / (subjectRecords.length - 1)) * 90,
     }));
     const latestScore = points.at(-1)?.score ?? null;
     const change = points.length >= 2 ? points.at(-1)!.score - points[0].score : null;
     return { subject: subject.subject, color: CHART_COLORS[subjectIndex % CHART_COLORS.length], points, latestScore, change };
   }), [overallRecords, subjectsByScore]);
-  const densityPoints = analytics.scoreDensity.map((point) => `${point.score},${55 - point.percent * .45}`).join(" ");
-  const densityArea = `M 0 55 L ${analytics.scoreDensity.map((point) => `${point.score} ${55 - point.percent * .45}`).join(" L ")} L 100 55 Z`;
   const selectedGoalScore = selectedSubject === "전체" ? null : goalScores[selectedSubject] ?? null;
   const selectedGoalGrade = selectedSubject === "전체" ? null : goalGrades[selectedSubject] ?? null;
   const selectedMaxScore = getSubjectMaxScore(selectedSubject);
@@ -134,9 +147,13 @@ export default function AnalysisPage() {
         : (averageGoalGap ?? -1) >= 0
           ? "과목 평균은 목표 이상이지만 최근 시험은 목표에 못 미쳤습니다. 최근 하락 원인을 점검해 보세요."
           : `최근 점수 기준 목표까지 ${Math.abs(latestGoalGap!)}점 남았습니다.`;
-  const trendRecords = filteredRecords.slice(0, 10).reverse();
+  const trendRecords = [...filteredRecords].reverse();
   const trendScores = trendRecords.map((record) => record.score);
   const formatDisplayedScore = (score: number) => selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT ? score.toFixed(1) : score.toString();
+  const formatHeatmapScore = (score: number) => selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT
+    ? score.toFixed(1)
+    : Number.isInteger(score) ? score.toString() : score.toFixed(1);
+  const formatHeatmapTime = (minutes: number) => Number.isInteger(minutes) ? minutes.toString() : minutes.toFixed(1);
   const trendScaleScores = selectedGoalScore === null ? trendScores : [...trendScores, selectedGoalScore];
   const trendMinimum = trendScaleScores.length ? Math.min(...trendScaleScores) : 0;
   const trendMaximum = trendScaleScores.length ? Math.max(...trendScaleScores) : 100;
@@ -151,6 +168,60 @@ export default function AnalysisPage() {
   const trendArea = trendCoordinates.length ? `M ${trendCoordinates[0].x} 54 L ${trendLine} L ${trendCoordinates.at(-1)?.x ?? 96} 54 Z` : "";
   const latestChange = trendScores.length >= 2 ? trendScores.at(-1)! - trendScores.at(-2)! : null;
   const goalLineY = selectedGoalScore === null ? null : 4 + ((trendCeiling - selectedGoalScore) / (trendCeiling - trendFloor)) * 48;
+  const heatmap = useMemo(() => {
+    const subjectMaximumScore = getSubjectMaxScore(selectedSubject);
+    const scores = filteredRecords.map((record) => record.score);
+    const observedMinimumScore = scores.length ? Math.min(...scores) : 0;
+    const observedMaximumScore = scores.length ? Math.max(...scores) : subjectMaximumScore;
+    const observedScoreSpan = observedMaximumScore - observedMinimumScore;
+    const scorePadding = observedScoreSpan > 0 ? Math.max(1, observedScoreSpan * .12) : Math.max(1, subjectMaximumScore * .05);
+    const expandedMinimumScore = Math.max(0, observedMinimumScore - scorePadding);
+    const expandedMaximumScore = Math.min(subjectMaximumScore, observedMaximumScore + scorePadding);
+    const roughScoreStep = Math.max(1, (expandedMaximumScore - expandedMinimumScore) / 6);
+    const niceScoreStep = getNiceChartStep(roughScoreStep);
+    const minimumScore = Math.max(0, Math.floor(expandedMinimumScore / niceScoreStep) * niceScoreStep);
+    let maximumScore = Math.min(subjectMaximumScore, Math.ceil(expandedMaximumScore / niceScoreStep) * niceScoreStep);
+    if (maximumScore <= minimumScore) maximumScore = Math.min(subjectMaximumScore, minimumScore + niceScoreStep) || niceScoreStep;
+    const rows = Math.max(1, Math.round((maximumScore - minimumScore) / niceScoreStep));
+    const scoreBandSize = (maximumScore - minimumScore) / rows;
+    const times = filteredRecords.map((record) => record.usedMinutes);
+    const observedMinimumTime = times.length ? Math.min(...times) : 0;
+    const observedMaximumTime = times.length ? Math.max(...times) : 10;
+    const observedTimeSpan = observedMaximumTime - observedMinimumTime;
+    const timePadding = observedTimeSpan > 0 ? Math.max(1, observedTimeSpan * .12) : Math.max(2, observedMaximumTime * .1);
+    const expandedMinimumTime = Math.max(0, observedMinimumTime - timePadding);
+    const expandedMaximumTime = observedMaximumTime + timePadding;
+    const niceTimeStep = getNiceChartStep((expandedMaximumTime - expandedMinimumTime) / 8);
+    const minimumTime = Math.max(0, Math.floor(expandedMinimumTime / niceTimeStep) * niceTimeStep);
+    let maximumTime = Math.ceil(expandedMaximumTime / niceTimeStep) * niceTimeStep;
+    if (maximumTime <= minimumTime) maximumTime = minimumTime + niceTimeStep;
+    const columns = Math.max(1, Math.round((maximumTime - minimumTime) / niceTimeStep));
+    const timeBandSize = (maximumTime - minimumTime) / columns;
+    const counts = Array.from({ length: columns * rows }, () => 0);
+    const scoresByCell = Array.from({ length: columns * rows }, () => [] as number[]);
+
+    filteredRecords.forEach((record) => {
+      const column = Math.min(columns - 1, Math.max(0, Math.floor(((record.usedMinutes - minimumTime) / (maximumTime - minimumTime)) * columns)));
+      const rowFromBottom = Math.min(rows - 1, Math.floor(((record.score - minimumScore) / (maximumScore - minimumScore)) * rows));
+      const row = rows - 1 - Math.max(0, rowFromBottom);
+      counts[row * columns + column] += 1;
+      scoresByCell[row * columns + column].push(record.score);
+    });
+
+    return {
+      columns,
+      rows,
+      counts,
+      scoresByCell,
+      maximumCount: Math.max(1, ...counts),
+      minimumScore,
+      maximumScore,
+      scoreBandSize,
+      minimumTime,
+      maximumTime,
+      timeBandSize,
+    };
+  }, [filteredRecords, selectedSubject]);
   const radarSubjects = subjectsByScore;
   const radarPoint = (index: number, value: number, radius = 34) => {
     const angle = -Math.PI / 2 + (index / radarSubjects.length) * Math.PI * 2;
@@ -253,13 +324,13 @@ export default function AnalysisPage() {
             <article><small>평균 목표 차이</small><strong className={(averageGoalGap ?? 0) >= 0 ? "positive" : "negative"}>{averageGoalGap === null ? "—" : `${averageGoalGap > 0 ? "+" : ""}${averageGoalGap.toFixed(1)}점`}</strong></article>
             <article><small>목표 달성률</small><strong>{achievementRate === null ? "—" : `${achievementRate.toFixed(0)}%`}<em>{filteredRecords.length ? `${achievedCount}/${filteredRecords.length}회` : ""}</em></strong></article>
           </div>
-          {filteredRecords.length > 0 && <div className="goal-history-list">{filteredRecords.slice(0, 5).map((record) => <div key={record.id}><small>{formatDate(record.date)}</small><i><b style={{ width: `${(record.score / selectedMaxScore) * 100}%` }} /><em style={{ left: `${(selectedGoalScore / selectedMaxScore) * 100}%` }} /></i><strong>{record.score}점</strong><span className={record.score >= selectedGoalScore ? "achieved" : "missed"}>{record.score >= selectedGoalScore ? "달성" : `${selectedGoalScore - record.score}점 부족`}</span></div>)}</div>}
+          {filteredRecords.length > 0 && <div className="goal-history-list">{filteredRecords.map((record) => <div key={record.id}><small>{formatDate(record.date)}</small><i><b style={{ width: `${(record.score / selectedMaxScore) * 100}%` }} /><em style={{ left: `${(selectedGoalScore / selectedMaxScore) * 100}%` }} /></i><strong>{record.score}점</strong><span className={record.score >= selectedGoalScore ? "achieved" : "missed"}>{record.score >= selectedGoalScore ? "달성" : `${selectedGoalScore - record.score}점 부족`}</span></div>)}</div>}
           {goalInsight && <p className="analysis-note target-note">{goalInsight}</p>}
         </> : <div className="goal-analysis-empty"><Target size={20} /><p>{selectedSubject} 목표를 설정하면 점수 차이와 달성률을 분석합니다.</p><Link href="/goals">목표 설정하기</Link></div>}
       </section>}
       {selectedSubject === "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>SUBJECT COMPARISON</span><h2>과목별 점수 · 시간 비교</h2></div><span className="count-badge">{subjectsByScore.length}과목</span></div>
-        {subjectsByScore.length ? <><div className="subject-score-bars">{subjectsByScore.map((subject) => <div key={subject.subject}><span>{subject.scoreRank}위 {subject.subject}</span><i><b style={{ width: `${subject.averageScore}%` }} /></i><strong>{subject.rawAverageScore.toFixed(1)}/{subject.maxScore}</strong></div>)}</div><div className="subject-analysis-list">{subjectsByScore.map((subject) => <article key={subject.subject}><div><strong>{subject.subject}</strong><small>{subject.count}회 · 최고 {subject.bestScore}/{subject.maxScore}점{subject.latestGrade ? ` · 최근 ${subject.latestGrade}등급` : ""}</small></div><span><strong>평균 {subject.rawAverageScore.toFixed(1)}/{subject.maxScore}점</strong><small>만점 비율 기준 {subject.scoreRank}위 · 시간 {subject.averageTimeRatio.toFixed(0)}%</small></span></article>)}</div></> : <EmptyState message="과목이 포함된 기록이 필요합니다" />}
+        {subjectsByScore.length ? <><div className="subject-score-bars">{subjectsByScore.map((subject) => <div key={subject.subject}><span>{subject.scoreRank}위 {subject.subject}</span><i><b style={{ width: `${subject.averageScore}%` }} /></i><strong>{subject.rawAverageScore.toFixed(1)}/{subject.maxScore}</strong></div>)}</div><div className="subject-analysis-list">{subjectsByScore.map((subject) => <article key={subject.subject}><div><strong>{subject.subject}</strong><small>{subject.count}회 · 최고 {subject.bestScore}/{subject.maxScore}점{subject.latestGrade ? ` · 최근 ${subject.latestGrade}등급` : ""}</small></div><span><strong>전체 {subject.averageScore.toFixed(1)}% · 최근 {subject.recentCount}회 {subject.recentAverageScore.toFixed(1)}%</strong><small>원점수 평균 {subject.rawAverageScore.toFixed(1)} · 최근 {subject.recentRawAverageScore.toFixed(1)}점</small></span></article>)}</div></> : <EmptyState message="과목이 포함된 기록이 필요합니다" />}
       </section>}
       {selectedSubject === "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>EXAM SHARE</span><h2>과목별 시험 횟수</h2></div><span className="count-badge">총 {overallRecords.length}회</span></div>
@@ -289,7 +360,7 @@ export default function AnalysisPage() {
         </> : <EmptyState message="과목별 기록을 추가하면 점수 분포를 비교할 수 있습니다" />}
       </section>}
       {selectedSubject === "전체" && <section className="content-card">
-        <div className="section-heading"><div><span>SMALL MULTIPLES</span><h2>과목별 점수 추이 비교</h2></div><span className="count-badge">최근 과목별 10회</span></div>
+        <div className="section-heading"><div><span>SMALL MULTIPLES</span><h2>과목별 점수 추이 비교</h2></div><span className="count-badge">과목별 전체 기록</span></div>
         {subjectTrendMultiples.length ? <div className="small-multiple-grid">{subjectTrendMultiples.map((item) => <article key={item.subject}>
           <div className="small-multiple-heading"><span><strong>{item.subject}</strong><small>{item.points.length}회 기록</small></span><span><strong>{item.latestScore?.toFixed(1)}%</strong>{item.change !== null && <small className={item.change >= 0 ? "up" : "down"}>{item.change > 0 ? "+" : ""}{item.change.toFixed(1)}</small>}</span></div>
           <div className="small-multiple-chart"><span className="top">100</span><span className="middle">50</span><span className="bottom">0</span><svg viewBox="0 0 100 60" preserveAspectRatio="none" role="img" aria-label={`${item.subject} 시험별 점수 추이`}>
@@ -366,8 +437,42 @@ export default function AnalysisPage() {
         </div> : <EmptyState message="수학 공통 또는 선택 모의고사 기록을 추가하면 서로 비교할 수 있습니다" />}
       </section>}
       {selectedSubject !== "전체" && <section className="content-card analysis-half">
-        <div className="section-heading"><div><span>CORRELATION</span><h2>풀이 시간 대비 점수</h2></div><strong className="large-stat">{analytics.correlation === null ? "—" : analytics.correlation.toFixed(2)}</strong></div>
-        {filteredRecords.length >= 2 ? <><div className="scatter-legend"><span><i />일반 기록</span><span><i className="outlier" />이상치</span></div><div className="scatter-chart"><span className="axis-title axis-score">점수</span><span className="axis-title axis-time">시간 비율</span>{filteredRecords.map((record) => { const ratio = Math.min(100, Math.round((record.usedMinutes / record.totalMinutes) * 100)); const isOutlier = analytics.outliers.some((outlier) => outlier.id === record.id); return <i className={isOutlier ? "outlier-point" : ""} key={record.id} title={`${record.title}: ${formatDisplayedScore(record.score)}점, ${ratio}%`} style={{ left: `${ratio}%`, bottom: `${record.score}%` }}>{isOutlier && <b>{formatDisplayedScore(record.score)}</b>}</i>; })}</div></> : <EmptyState message="2회 이상 기록하면 분포를 확인할 수 있습니다" />}
+        <div className="section-heading"><div><span>HEATMAP</span><h2>풀이 시간 대비 점수</h2></div><span className="count-badge">전체 {filteredRecords.length}회</span></div>
+        {filteredRecords.length ? <>
+          <div className="heatmap-range-summary">
+            <span>표시 점수 범위<strong>{formatHeatmapScore(heatmap.minimumScore)}~{formatHeatmapScore(heatmap.maximumScore)}점</strong></span>
+            <span>표시 시간 범위<strong>{formatHeatmapTime(heatmap.minimumTime)}~{formatHeatmapTime(heatmap.maximumTime)}분</strong></span>
+            <span>세로 한 칸<strong>약 {formatHeatmapScore(heatmap.scoreBandSize)}점</strong></span>
+            <span>가로 한 칸<strong>약 {formatHeatmapTime(heatmap.timeBandSize)}분</strong></span>
+          </div>
+          <div className="heatmap-chart" role="img" aria-label={`${selectedSubject} 풀이 시간과 점수 기록 밀도 히트맵`}>
+            <span className="heatmap-axis-title heatmap-score-title">점수</span>
+            <div className="heatmap-y-axis" style={{ gridTemplateRows: `repeat(${heatmap.rows}, 1fr)` }}>
+              {Array.from({ length: heatmap.rows }, (_, row) => {
+                const scoreHigh = heatmap.maximumScore - heatmap.scoreBandSize * row;
+                const scoreLow = scoreHigh - heatmap.scoreBandSize;
+                return <span key={row}>{formatHeatmapScore(scoreLow)}–{formatHeatmapScore(scoreHigh)}</span>;
+              })}
+            </div>
+            <div className="heatmap-grid" style={{ gridTemplateColumns: `repeat(${heatmap.columns}, 1fr)`, gridTemplateRows: `repeat(${heatmap.rows}, 1fr)` }}>
+              {heatmap.counts.map((count, index) => {
+                const row = Math.floor(index / heatmap.columns);
+                const column = index % heatmap.columns;
+                const scoreHigh = heatmap.maximumScore - heatmap.scoreBandSize * row;
+                const scoreLow = scoreHigh - heatmap.scoreBandSize;
+                const timeLow = heatmap.minimumTime + heatmap.timeBandSize * column;
+                const timeHigh = timeLow + heatmap.timeBandSize;
+                const opacity = count ? .14 + (count / heatmap.maximumCount) * .86 : 0;
+                const recordedScores = [...new Set(heatmap.scoresByCell[index])].sort((first, second) => second - first);
+                const detail = `${formatHeatmapTime(timeLow)}~${formatHeatmapTime(timeHigh)}분 · ${formatHeatmapScore(scoreLow)}~${formatHeatmapScore(scoreHigh)}점: ${count}회${recordedScores.length ? ` · 실제 ${recordedScores.map(formatHeatmapScore).join(", ")}점` : ""}`;
+                return <i key={index} aria-label={detail} title={detail} style={{ backgroundColor: count ? `rgba(57, 118, 197, ${opacity})` : undefined }}>{count > 0 && <b>{recordedScores.length === 1 ? formatHeatmapScore(recordedScores[0]) : `${count}회`}</b>}</i>;
+              })}
+            </div>
+            <div className="heatmap-x-axis"><span>{formatHeatmapTime(heatmap.minimumTime)}분</span><span>{formatHeatmapTime((heatmap.minimumTime + heatmap.maximumTime) / 2)}분</span><span>{formatHeatmapTime(heatmap.maximumTime)}분</span></div>
+            <span className="heatmap-axis-title heatmap-time-title">풀이 시간</span>
+          </div>
+          <div className="heatmap-legend"><span>셀 숫자: 실제 점수 또는 기록 수</span><i /><span>밀도 높음</span></div>
+        </> : <EmptyState message="기록을 추가하면 시간과 점수 분포를 확인할 수 있습니다" />}
       </section>}
       {selectedSubject !== "전체" && <section className="content-card analysis-half">
         <div className="section-heading"><div><span>CONSISTENCY</span><h2>점수 추이 · 일관성</h2></div><div className="consistency"><small>표준편차</small><strong>{analytics.standardDeviation === null ? "—" : `${analytics.standardDeviation.toFixed(1)}점`}</strong></div></div>
@@ -389,14 +494,6 @@ export default function AnalysisPage() {
         </div> : <EmptyState message="점수 기록이 필요합니다" />}
         <p className="analysis-note">{analytics.consistencyLabel}</p>
         {questionDeviation && <div className="question-deviation"><span>문제 수로 환산하면</span><strong>평균에서 {questionDeviation.rangeLabel} 정도 변동</strong><small>표준편차를 문제 배점으로 환산한 참고값 · {questionDeviation.basis}</small></div>}
-      </section>}
-      {selectedSubject !== "전체" && <section className="content-card analysis-half">
-        <div className="section-heading"><div><span>CONTINUOUS DISTRIBUTION</span><h2>연속 점수 분포</h2></div><TrendingUp size={19} /></div>
-        {filteredRecords.length ? <div className="density-chart"><svg viewBox="0 0 100 60" preserveAspectRatio="none" role="img" aria-label="0점부터 100점까지 연속 점수 분포"><path d={densityArea} /><polyline points={densityPoints} /></svg><div><span>0점</span><span>25점</span><span>50점</span><span>75점</span><span>100점</span></div><p>기록된 점수를 연속 밀도 곡선으로 변환한 상대 분포입니다.</p></div> : <EmptyState message="기록 후 실제 분포를 계산합니다" />}
-      </section>}
-      {selectedSubject !== "전체" && <section className="content-card analysis-half">
-        <div className="section-heading"><div><span>OUTLIERS</span><h2>이상치</h2></div><span className="count-badge">{analytics.outliers.length}개</span></div>
-        {filteredRecords.length ? <div className="outlier-list">{analytics.outliers.length ? analytics.outliers.map((record) => <div key={record.id}><Activity size={16} /><span><strong>{record.title} · {formatDisplayedScore(record.score)}점</strong><small>{record.reason} · 시간 {Math.round((record.usedMinutes / record.totalMinutes) * 100)}%</small></span></div>) : <p>현재 통계 기준에서 발견된 이상치가 없습니다.</p>}</div> : <EmptyState message="기록 후 이상치를 탐지합니다" />}
       </section>}
     </div>
   );

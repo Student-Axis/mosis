@@ -6,7 +6,8 @@ export const SUBJECTS_BY_GRADING_SYSTEM = {
 export const KOREAN_SECTION_SUBJECTS = ["국어 선택과목", "국어 독서", "국어 문학"] as const;
 export const KOREAN_READING_SET_SUBJECT = "국어 독서 1세트";
 export const KOREAN_LITERATURE_SET_SUBJECT = "국어 문학 1세트";
-export const KOREAN_READING_CATEGORIES = ["인문", "과학", "법", "경제", "기술", "예술"] as const;
+export const KOREAN_READING_CATEGORIES = ["독서론", "인문", "과학", "법", "경제", "기술", "예술"] as const;
+export const KOREAN_READING_MAX_SCORES = [7, 9, 13] as const;
 export const KOREAN_LITERATURE_CATEGORIES = ["고전소설", "고전시가", "현대소설", "현대시"] as const;
 export const KOREAN_SET_SUBJECTS = [KOREAN_READING_SET_SUBJECT, KOREAN_LITERATURE_SET_SUBJECT] as const;
 export const MATH_COMMON_MOCK_SUBJECT = "수학 공통 모의고사";
@@ -14,6 +15,7 @@ export const MATH_ELECTIVE_MOCK_SUBJECT = "수학 선택 모의고사";
 export const MATH_MOCK_ANALYSIS_SUBJECT = "수학 모의고사";
 export const MATH_MOCK_SUBJECTS = [MATH_COMMON_MOCK_SUBJECT, MATH_ELECTIVE_MOCK_SUBJECT] as const;
 export const SCORE_ONLY_SUBJECTS = [
+  "국어 선택과목",
   ...KOREAN_SET_SUBJECTS,
   ...MATH_MOCK_SUBJECTS,
 ] as const;
@@ -55,7 +57,8 @@ export const SUBJECT_TIMES: Record<string, number> = {
 export const getSubjectMaxScore = (subject?: string) => {
   if (subject === "국어 선택과목") return 24;
   if (subject === "국어 독서" || subject === "국어 문학") return 38;
-  if (KOREAN_SET_SUBJECTS.includes(subject as (typeof KOREAN_SET_SUBJECTS)[number])) return 15;
+  if (subject === KOREAN_READING_SET_SUBJECT) return 13;
+  if (subject === KOREAN_LITERATURE_SET_SUBJECT) return 15;
   if (subject === MATH_COMMON_MOCK_SUBJECT) return 74;
   if (subject === MATH_ELECTIVE_MOCK_SUBJECT) return 26;
   if (subject === "수학 하프 모의고사") return 40;
@@ -63,5 +66,5 @@ export const getSubjectMaxScore = (subject?: string) => {
   return 100;
 };
 
-export const normalizeSubjectScore = (score: number, subject?: string) =>
-  (score / getSubjectMaxScore(subject)) * 100;
+export const normalizeSubjectScore = (score: number, subject?: string, maxScore?: number) =>
+  (score / (maxScore ?? getSubjectMaxScore(subject))) * 100;

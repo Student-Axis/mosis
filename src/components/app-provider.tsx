@@ -3,7 +3,7 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { browserLocalPersistence, deleteUser as deleteFirebaseUser, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithPopup, setPersistence, signInAnonymously, signInWithPopup, signOut, User } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
-import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, deleteField, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { auth, db, firebaseReady } from "@/lib/firebase";
 import { ExamRecord } from "@/lib/analytics";
 import { createRuleBasedFeedback } from "@/lib/feedback";
@@ -37,8 +37,9 @@ type AppContextValue = {
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   addExam: (exam: NewExam) => Promise<void>;
+  updateExam: (id: string, exam: NewExam) => Promise<void>;
   removeExam: (id: string) => Promise<void>;
-  saveGoal: (subject: string, score: number, goalGrade: GoalGrade) => Promise<void>;
+  saveGoal: (subject: string, score: number, goalGrade?: GoalGrade) => Promise<void>;
   saveGradingSystem: (system: 5 | 9) => Promise<void>;
   requestAiFeedback: (subject?: string) => Promise<void>;
   clearMessage: () => void;
@@ -210,16 +211,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setMessage("시험 기록을 저장했습니다.");
   };
 
+  const updateExam = async (id: string, exam: NewExam) => {
+    if (!db || !user) throw new Error("로그인이 필요합니다.");
+    await updateDoc(doc(db, "users", user.uid, "exams", id), {
+      ...exam,
+      category: exam.category ?? deleteField(),
+      maxScore: exam.maxScore ?? deleteField(),
+      gradingSystem: exam.gradingSystem ?? deleteField(),
+      grade: exam.grade ?? deleteField(),
+      rank: exam.rank ?? deleteField(),
+    });
+    setMessage("시험 기록을 수정했습니다.");
+  };
+
   const removeExam = async (id: string) => {
     if (!db || !user) return;
     await deleteDoc(doc(db, "users", user.uid, "exams", id));
     setMessage("기록을 삭제했습니다.");
   };
 
-  const saveGoal = async (subject: string, score: number, goalGrade: GoalGrade) => {
+  const saveGoal = async (subject: string, score: number, goalGrade?: GoalGrade) => {
     if (!db || !user) throw new Error("로그인이 필요합니다.");
     const bySubject = { ...goalScores, [subject]: score };
-    const gradesBySubject = { ...goalGrades, [subject]: goalGrade };
+    const gradesBySubject = { ...goalGrades };
+    if (goalGrade) gradesBySubject[subject] = goalGrade;
+    else delete gradesBySubject[subject];
     await setDoc(doc(db, "users", user.uid, "settings", "goals"), { bySubject, gradesBySubject, updatedAt: serverTimestamp() }, { merge: true });
     setGoalScores(bySubject);
     setGoalGrades(gradesBySubject);
@@ -252,7 +268,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={{
       user, records, goalScore, goalScores, goalGrades, gradingSystem, loading, message, aiFeedback, aiLoading, firebaseReady,
-      login, loginAnonymously, logout, deleteAccount, addExam, removeExam, saveGoal, saveGradingSystem, requestAiFeedback,
+      login, loginAnonymously, logout, deleteAccount, addExam, updateExam, removeExam, saveGoal, saveGradingSystem, requestAiFeedback,
       clearMessage: () => setMessage(null),
     }}>
       {children}
