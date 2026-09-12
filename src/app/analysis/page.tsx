@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { EmptyState } from "@/components/empty-state";
-import { calculateAnalytics, estimateQuestionDeviation, type ExamRecord, formatDate } from "@/lib/analytics";
+import { calculateAnalytics, estimateQuestionDeviation, getExpectedScore, type ExamRecord, formatDate } from "@/lib/analytics";
 import { getSubjectMaxScore, isOverallComparisonSubject, KOREAN_LITERATURE_CATEGORIES, KOREAN_LITERATURE_SET_SUBJECT, KOREAN_READING_CATEGORIES, KOREAN_READING_MAX_SCORES, KOREAN_READING_SET_SUBJECT, KOREAN_SECTION_SUBJECTS, KOREAN_SET_SUBJECTS, MATH_MOCK_ANALYSIS_SUBJECT, MATH_MOCK_SUBJECTS, normalizeSubjectScore } from "@/lib/subjects";
 
 const CHART_COLORS = ["#3976c5", "#77a35b", "#e6a34a", "#9569c8", "#d76565", "#4ba6a6", "#8b7658"];
@@ -94,6 +94,10 @@ export default function AnalysisPage() {
     return records.filter((record) => (record.subject ?? "미분류") === selectedSubject);
   }, [overallRecords, records, selectedSubject]);
   const analytics = useMemo(() => calculateAnalytics(filteredRecords), [filteredRecords]);
+  const guessingRecords = useMemo(() => {
+    const selectedIds = new Set(filteredRecords.map((record) => record.id));
+    return records.filter((record) => selectedIds.has(record.id));
+  }, [records, filteredRecords]);
   const subjectsByScore = useMemo(() => [...analytics.subjectStats].sort((first, second) => first.scoreRank - second.scoreRank), [analytics.subjectStats]);
   const frequencySubjects = useMemo(() => [...analytics.subjectStats].sort((first, second) => second.count - first.count), [analytics.subjectStats]);
   const pieSlices = useMemo(() => {
@@ -494,6 +498,23 @@ export default function AnalysisPage() {
         </div> : <EmptyState message="점수 기록이 필요합니다" />}
         <p className="analysis-note">{analytics.consistencyLabel}</p>
         {questionDeviation && <div className="question-deviation"><span>문제 수로 환산하면</span><strong>평균에서 {questionDeviation.rangeLabel} 정도 변동</strong><small>표준편차를 문제 배점으로 환산한 참고값 · {questionDeviation.basis}</small></div>}
+      </section>}
+      {selectedSubject !== "전체" && <section className="content-card">
+        <div className="section-heading"><div><span>SCORE COMPARISON</span><h2>예상 vs. 실제 점수</h2></div><span className="count-badge">{guessingRecords.length}회</span></div>
+        <p className="analysis-note">예상(찍기 운 제외)은 실제(찍기 운 포함)에서 찍어서 맞은 점수를 뺀 값입니다. 각 시험의 원점수로 표시합니다.</p>
+        {guessingRecords.length ? <div className="goal-overview-list">{guessingRecords.map((record) => {
+          const expectedScore = getExpectedScore(record);
+          const maxScore = record.maxScore ?? getSubjectMaxScore(record.subject);
+          return <article key={record.id}>
+            <div className="goal-overview-heading"><span><strong>{record.title}</strong><small>{record.date} · {record.subject} · {maxScore}점 만점</small></span></div>
+            <div className="goal-overview-metrics">
+              <span><small>예상 (찍기 운 제외)</small><strong>{expectedScore === null ? "미입력" : `${Number(expectedScore.toFixed(2))}점`}</strong></span>
+              <span><small>실제 (찍기 운 포함)</small><strong>{record.score}점</strong></span>
+              <span><small>찍어서 맞은 점수</small><strong>{expectedScore === null ? "미입력" : `${record.guessedScore}점`}</strong></span>
+            </div>
+          </article>;
+        })}</div> : <EmptyState message="시험 기록을 추가하면 예상 점수와 실제 점수를 비교할 수 있습니다" />}
+        <p className="analysis-note">찍어서 맞은 문제가 없으면 0점을 입력하세요. <Link href="/records/list">저장된 기록에서 입력·수정하기</Link></p>
       </section>}
     </div>
   );

@@ -215,6 +215,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!db || !user) throw new Error("로그인이 필요합니다.");
     await updateDoc(doc(db, "users", user.uid, "exams", id), {
       ...exam,
+      guessedScore: exam.guessedScore ?? deleteField(),
       category: exam.category ?? deleteField(),
       maxScore: exam.maxScore ?? deleteField(),
       gradingSystem: exam.gradingSystem ?? deleteField(),

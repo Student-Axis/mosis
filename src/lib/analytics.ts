@@ -23,6 +23,7 @@ export type ExamRecord = {
   rank?: number;
   date: string;
   score: number;
+  guessedScore?: number;
   maxScore?: number;
   usedMinutes: number;
   totalMinutes: number;
@@ -31,6 +32,13 @@ export type ExamRecord = {
 };
 
 const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+
+export function getExpectedScore(record: Pick<ExamRecord, "score" | "guessedScore">) {
+  const guessed = record.guessedScore;
+  return typeof guessed === "number" && Number.isFinite(guessed) && guessed >= 0 && guessed <= record.score
+    ? record.score - guessed
+    : null;
+}
 
 function averageIntervalDays(records: ExamRecord[]) {
   const dates = records

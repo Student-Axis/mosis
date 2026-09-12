@@ -32,6 +32,7 @@ type EditDraft = {
   rank: string;
   date: string;
   score: string;
+  guessedScore: string;
   usedMinutes: string;
   totalMinutes: string;
   wrongReasons: WrongReasonCounts;
@@ -62,6 +63,7 @@ function createEditDraft(record: ExamRecord): EditDraft {
     rank: record.rank ? String(record.rank) : "",
     date: record.date,
     score: String(record.score),
+    guessedScore: record.guessedScore === undefined ? "" : String(record.guessedScore),
     usedMinutes: String(record.usedMinutes),
     totalMinutes: String(record.totalMinutes),
     wrongReasons: createWrongReasonCounts(record),
@@ -101,7 +103,7 @@ function RecordEditDialog({ record, onCancel, onSaved }: { record: ExamRecord; o
       gradingSystem: (SUBJECTS_BY_GRADING_SYSTEM[5] as readonly string[]).includes(subject) ? current.gradingSystem : "9",
       grade: "",
       rank: "",
-      score: "",
+      score: "", guessedScore: "",
       usedMinutes: minutes,
       totalMinutes: minutes,
     }));
@@ -110,6 +112,8 @@ function RecordEditDialog({ record, onCancel, onSaved }: { record: ExamRecord; o
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const score = Number(draft.score);
+    const guessedScore = draft.guessedScore === "" ? undefined : Number(draft.guessedScore);
+    if (guessedScore !== undefined && (!Number.isFinite(guessedScore) || guessedScore < 0 || guessedScore > score)) return setError("찍어서 맞은 점수는 0점부터 실제 점수까지 입력해 주세요.");
     const maxScore = Number(draft.maxScore);
     const usedMinutes = Number(draft.usedMinutes);
     const totalMinutes = Number(draft.totalMinutes);
@@ -143,6 +147,7 @@ function RecordEditDialog({ record, onCancel, onSaved }: { record: ExamRecord; o
       ...result,
       date: draft.date,
       score,
+      guessedScore,
       usedMinutes,
       totalMinutes,
       wrongReasons: draft.wrongReasons,
@@ -170,14 +175,15 @@ function RecordEditDialog({ record, onCancel, onSaved }: { record: ExamRecord; o
         <label>응시일<input type="date" value={draft.date} onChange={(event) => update("date", event.target.value)} required /></label>
       </div>
 
-      {categories.length > 0 && <div className="category-section"><span>카테고리</span><div className="category-tags">{categories.map((category) => <button className={draft.category === category ? "active" : ""} type="button" key={category} onClick={() => setDraft((current) => ({ ...current, category, maxScore: getInitialMaxScore(current.subject, category), score: "" }))}>#{category}</button>)}</div></div>}
+      {categories.length > 0 && <div className="category-section"><span>카테고리</span><div className="category-tags">{categories.map((category) => <button className={draft.category === category ? "active" : ""} type="button" key={category} onClick={() => setDraft((current) => ({ ...current, category, maxScore: getInitialMaxScore(current.subject, category), score: "", guessedScore: "" }))}>#{category}</button>)}</div></div>}
 
       <div className="record-edit-grid record-edit-scores">
         {draft.subject === "기타" && <label>성적 기준<select value={draft.resultType} onChange={(event) => setDraft((current) => ({ ...current, resultType: event.target.value as EditDraft["resultType"], grade: "", rank: "" }))}><option value="grade">등급</option><option value="rank">등수</option><option value="none">미선택</option></select></label>}
         {draft.resultType === "grade" && !scoreOnly && <><label>등급제<select value={draft.gradingSystem} onChange={(event) => setDraft((current) => ({ ...current, gradingSystem: event.target.value as "5" | "9", grade: "" }))}><option value="5">5등급제</option><option value="9">9등급제</option></select></label><label>받은 등급<select value={draft.grade} onChange={(event) => update("grade", event.target.value)} required><option value="">선택</option>{Array.from({ length: Number(draft.gradingSystem) }, (_, index) => index + 1).map((grade) => <option value={grade} key={grade}>{grade}등급</option>)}</select></label></>}
         {draft.resultType === "rank" && !scoreOnly && <label>받은 등수<input type="number" min="1" step="1" inputMode="numeric" value={draft.rank} onChange={(event) => update("rank", event.target.value)} required /></label>}
-        {hasSelectableMaxScore && <label>만점 점수<select value={draft.maxScore} onChange={(event) => setDraft((current) => ({ ...current, maxScore: event.target.value, score: "" }))}>{KOREAN_READING_MAX_SCORES.map((score) => <option value={score} key={score}>{score}점</option>)}</select></label>}
+        {hasSelectableMaxScore && <label>만점 점수<select value={draft.maxScore} onChange={(event) => setDraft((current) => ({ ...current, maxScore: event.target.value, score: "", guessedScore: "" }))}>{KOREAN_READING_MAX_SCORES.map((score) => <option value={score} key={score}>{score}점</option>)}</select></label>}
         <label>점수<input type="number" min="0" max={maximumScore} inputMode="decimal" value={draft.score} onChange={(event) => update("score", event.target.value)} required /></label>
+        <label>찍어서 맞은 점수 (선택)<input type="number" min="0" max={draft.score || maximumScore} step="any" inputMode="decimal" value={draft.guessedScore} onChange={(event) => update("guessedScore", event.target.value)} placeholder="없으면 0점 · 비우면 미입력" /></label>
         <label>푼 시간<input type="number" min="1" max={draft.totalMinutes} inputMode="numeric" value={draft.usedMinutes} onChange={(event) => update("usedMinutes", event.target.value)} required /></label>
         <label>전체 시간<input type="number" min="1" inputMode="numeric" value={draft.totalMinutes} onChange={(event) => update("totalMinutes", event.target.value)} required /></label>
       </div>
