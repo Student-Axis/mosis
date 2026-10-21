@@ -68,6 +68,7 @@ function KoreanCategoryRadar({ title, subject, categories, records }: { title: s
 export default function AnalysisPage() {
   const { records, goalScores, goalGrades } = useApp();
   const [selectedSubject, setSelectedSubject] = useState("전체");
+  const [trendPage, setTrendPage] = useState<{ subject: string; index: number } | null>(null);
   const subjects = useMemo(() => {
     const recordedSubjects = new Set(records
       .filter((record) => (!KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number]) || record.subject === "국어 선택과목")
@@ -153,6 +154,10 @@ export default function AnalysisPage() {
           : `최근 점수 기준 목표까지 ${Math.abs(latestGoalGap!)}점 남았습니다.`;
   const trendRecords = [...filteredRecords].reverse();
   const trendScores = trendRecords.map((record) => record.score);
+  const trendPageCount = Math.ceil(trendRecords.length / 10);
+  const trendPageIndex = Math.max(0, Math.min(trendPage?.subject === selectedSubject ? trendPage.index : trendPageCount - 1, trendPageCount - 1));
+  const trendStart = trendPageIndex * 10;
+  const visibleTrendRecords = trendRecords.slice(trendStart, trendStart + 10);
   const formatDisplayedScore = (score: number) => selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT ? score.toFixed(1) : score.toString();
   const formatHeatmapScore = (score: number) => selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT
     ? score.toFixed(1)
@@ -163,9 +168,9 @@ export default function AnalysisPage() {
   const trendMaximum = trendScaleScores.length ? Math.max(...trendScaleScores) : 100;
   const trendFloor = Math.max(0, Math.floor((trendMinimum - 5) / 10) * 10);
   const trendCeiling = Math.min(100, Math.max(trendFloor + 10, Math.ceil((trendMaximum + 5) / 10) * 10));
-  const trendCoordinates = trendRecords.map((record, index) => ({
+  const trendCoordinates = visibleTrendRecords.map((record, index) => ({
     record,
-    x: trendRecords.length === 1 ? 50 : 4 + (index / (trendRecords.length - 1)) * 92,
+    x: ((index + .5) / visibleTrendRecords.length) * 100,
     y: 4 + ((trendCeiling - record.score) / (trendCeiling - trendFloor)) * 48,
   }));
   const trendLine = trendCoordinates.map((point) => `${point.x} ${point.y}`).join(" L ");
@@ -328,7 +333,10 @@ export default function AnalysisPage() {
             <article><small>평균 목표 차이</small><strong className={(averageGoalGap ?? 0) >= 0 ? "positive" : "negative"}>{averageGoalGap === null ? "—" : `${averageGoalGap > 0 ? "+" : ""}${averageGoalGap.toFixed(1)}점`}</strong></article>
             <article><small>목표 달성률</small><strong>{achievementRate === null ? "—" : `${achievementRate.toFixed(0)}%`}<em>{filteredRecords.length ? `${achievedCount}/${filteredRecords.length}회` : ""}</em></strong></article>
           </div>
-          {filteredRecords.length > 0 && <div className="goal-history-list">{filteredRecords.map((record) => <div key={record.id}><small>{formatDate(record.date)}</small><i><b style={{ width: `${(record.score / selectedMaxScore) * 100}%` }} /><em style={{ left: `${(selectedGoalScore / selectedMaxScore) * 100}%` }} /></i><strong>{record.score}점</strong><span className={record.score >= selectedGoalScore ? "achieved" : "missed"}>{record.score >= selectedGoalScore ? "달성" : `${selectedGoalScore - record.score}점 부족`}</span></div>)}</div>}
+          {filteredRecords.length > 0 && <details className="analysis-disclosure">
+            <summary><strong>회차별 성과 · {filteredRecords.length}회</strong><span className="disclosure-toggle"><span className="when-closed">펼치기</span><span className="when-open">접기</span></span></summary>
+            <div className="goal-history-list">{filteredRecords.map((record) => <div key={record.id}><small>{formatDate(record.date)}</small><i><b style={{ width: `${(record.score / selectedMaxScore) * 100}%` }} /><em style={{ left: `${(selectedGoalScore / selectedMaxScore) * 100}%` }} /></i><strong>{record.score}점</strong><span className={record.score >= selectedGoalScore ? "achieved" : "missed"}>{record.score >= selectedGoalScore ? "달성" : `${selectedGoalScore - record.score}점 부족`}</span></div>)}</div>
+          </details>}
           {goalInsight && <p className="analysis-note target-note">{goalInsight}</p>}
         </> : <div className="goal-analysis-empty"><Target size={20} /><p>{selectedSubject} 목표를 설정하면 점수 차이와 달성률을 분석합니다.</p><Link href="/goals">목표 설정하기</Link></div>}
       </section>}
@@ -482,25 +490,39 @@ export default function AnalysisPage() {
         <div className="section-heading"><div><span>CONSISTENCY</span><h2>점수 추이 · 일관성</h2></div><div className="consistency"><small>표준편차</small><strong>{analytics.standardDeviation === null ? "—" : `${analytics.standardDeviation.toFixed(1)}점`}</strong></div></div>
         {trendRecords.length ? <div className="stock-trend">
           <div className="stock-quote"><span>최근 점수<strong>{formatDisplayedScore(trendScores.at(-1)!)}점</strong></span>{latestChange !== null && <em className={latestChange >= 0 ? "up" : "down"}>{latestChange > 0 ? "+" : ""}{latestChange.toFixed(selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT ? 1 : 0)}점</em>}</div>
-          <div className="stock-chart-frame">
-            <div className="stock-y-axis"><span>{trendCeiling}</span><span>{Math.round((trendCeiling + trendFloor) / 2)}</span><span>{trendFloor}</span></div>
-            <svg viewBox="0 0 100 58" preserveAspectRatio="none" role="img" aria-label={`${selectedSubject} 최근 점수 추이`}>
-              <defs><linearGradient id="trendAreaGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3976c5" stopOpacity=".18" /><stop offset="1" stopColor="#3976c5" stopOpacity=".02" /></linearGradient></defs>
-              <path className="stock-area" d={trendArea} />
-              {goalLineY !== null && <line className="stock-target" x1="4" y1={goalLineY} x2="96" y2={goalLineY} />}
-              {trendCoordinates.length > 1 && <path className="stock-line" d={`M ${trendLine}`} />}
-              {trendCoordinates.length === 1 && <><path className="stock-point-ring" d={`M ${trendCoordinates[0].x} ${trendCoordinates[0].y} h .001`} /><path className="stock-line-single" d={`M ${trendCoordinates[0].x} ${trendCoordinates[0].y} h .001`} /></>}
-              {trendCoordinates.length > 0 && <><line className="stock-latest-guide" x1={trendCoordinates.at(-1)!.x} y1={trendCoordinates.at(-1)!.y} x2={trendCoordinates.at(-1)!.x} y2="54" /><path className="stock-point-ring" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`} /><path className="stock-latest-point" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`}><title>{trendCoordinates.at(-1)!.record.date} · {formatDisplayedScore(trendCoordinates.at(-1)!.record.score)}점</title></path></>}
-            </svg>
+          <label className="trend-page-picker">회차 구간
+            <select value={trendPageIndex} onChange={(event) => setTrendPage({ subject: selectedSubject, index: Number(event.target.value) })}>
+              {Array.from({ length: trendPageCount }, (_, index) => <option key={index} value={index}>{index * 10 + 1}~{Math.min((index + 1) * 10, trendRecords.length)}회</option>)}
+            </select>
+          </label>
+          <div className="stock-trend-scroll" tabIndex={0} role="region" aria-label="회차별 점수와 등급·등수. 가로로 스크롤할 수 있습니다.">
+            <div style={{ minWidth: Math.max(240, visibleTrendRecords.length * 76 + 22) }}>
+              <div className="stock-chart-frame">
+                <div className="stock-y-axis"><span>{trendCeiling}</span><span>{Math.round((trendCeiling + trendFloor) / 2)}</span><span>{trendFloor}</span></div>
+                <svg viewBox="0 0 100 58" preserveAspectRatio="none" role="img" aria-label={`${selectedSubject} ${trendStart + 1}~${trendStart + visibleTrendRecords.length}회 점수 추이`}>
+                  <defs><linearGradient id="trendAreaGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3976c5" stopOpacity=".18" /><stop offset="1" stopColor="#3976c5" stopOpacity=".02" /></linearGradient></defs>
+                  <path className="stock-area" d={trendArea} />
+                  {goalLineY !== null && <line className="stock-target" x1="4" y1={goalLineY} x2="96" y2={goalLineY} />}
+                  {trendCoordinates.length > 1 && <path className="stock-line" d={`M ${trendLine}`} />}
+                  {trendCoordinates.map((point) => <path className="stock-trend-point" key={point.record.id} d={`M ${point.x} ${point.y} h .001`}><title>{`${point.record.title} · ${point.record.date} · ${formatDisplayedScore(point.record.score)}점`}</title></path>)}
+                  {trendCoordinates.length === 1 && <><path className="stock-point-ring" d={`M ${trendCoordinates[0].x} ${trendCoordinates[0].y} h .001`} /><path className="stock-line-single" d={`M ${trendCoordinates[0].x} ${trendCoordinates[0].y} h .001`} /></>}
+                  {trendCoordinates.length > 0 && <><line className="stock-latest-guide" x1={trendCoordinates.at(-1)!.x} y1={trendCoordinates.at(-1)!.y} x2={trendCoordinates.at(-1)!.x} y2="54" /><path className="stock-point-ring" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`} /><path className="stock-latest-point" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`}><title>{`${trendCoordinates.at(-1)!.record.date} · ${formatDisplayedScore(trendCoordinates.at(-1)!.record.score)}점`}</title></path></>}
+                </svg>
+              </div>
+              <div className="stock-exam-results" style={{ gridTemplateColumns: `repeat(${visibleTrendRecords.length}, minmax(0, 1fr))` }}>{visibleTrendRecords.map((record, index) => <div key={record.id} title={`${record.date} · ${record.title}`}>
+                <small>{trendStart + index + 1}회</small><strong>{formatDisplayedScore(record.score)}점</strong>
+                {record.resultType !== "none" && record.rank && record.resultType !== "grade" ? <span>{record.rank}등</span> : record.resultType !== "none" && record.grade ? <><span>{record.grade}등급</span>{record.gradingSystem && <small>{record.gradingSystem}등급제</small>}</> : <span>—</span>}
+              </div>)}</div>
+            </div>
           </div>
-          <div className="stock-dates stock-exam-index">{trendRecords.map((record, index) => <small key={record.id} title={`${formatDate(record.date)} · ${record.title}`}>{index + 1}회</small>)}</div>
+          <p className="analysis-note">회차별 점수와 입력된 등급·등수를 함께 표시합니다. 가로로 밀어 확인하세요. 표준편차는 전체 {trendRecords.length}회 기준입니다.</p>
           <div className="stock-legend"><span><i className="score" />점수 추이</span>{selectedGoalScore !== null && <span><i className="target" />목표 {selectedGoalScore}점</span>}</div>
         </div> : <EmptyState message="점수 기록이 필요합니다" />}
         <p className="analysis-note">{analytics.consistencyLabel}</p>
         {questionDeviation && <div className="question-deviation"><span>문제 수로 환산하면</span><strong>평균에서 {questionDeviation.rangeLabel} 정도 변동</strong><small>표준편차를 문제 배점으로 환산한 참고값 · {questionDeviation.basis}</small></div>}
       </section>}
-      {selectedSubject !== "전체" && <section className="content-card">
-        <div className="section-heading"><div><span>SCORE COMPARISON</span><h2>예상 vs. 실제 점수</h2></div><span className="count-badge">{guessingRecords.length}회</span></div>
+      {selectedSubject !== "전체" && <details className="content-card analysis-disclosure">
+        <summary className="section-heading"><div><span>SCORE COMPARISON</span><h2>예상 vs. 실제 점수</h2><small>총 {guessingRecords.length}회</small></div><span className="disclosure-toggle"><span className="when-closed">펼치기</span><span className="when-open">접기</span></span></summary>
         <p className="analysis-note">예상(찍기 운 제외)은 실제(찍기 운 포함)에서 찍어서 맞은 점수를 뺀 값입니다. 각 시험의 원점수로 표시합니다.</p>
         {guessingRecords.length ? <div className="goal-overview-list">{guessingRecords.map((record) => {
           const expectedScore = getExpectedScore(record);
@@ -515,7 +537,7 @@ export default function AnalysisPage() {
           </article>;
         })}</div> : <EmptyState message="시험 기록을 추가하면 예상 점수와 실제 점수를 비교할 수 있습니다" />}
         <p className="analysis-note">찍어서 맞은 문제가 없으면 0점을 입력하세요. <Link href="/records/list">저장된 기록에서 입력·수정하기</Link></p>
-      </section>}
+      </details>}
     </div>
   );
 }

@@ -85,6 +85,21 @@ button { cursor: pointer; }
 .stock-legend i { width: 11px; height: 2px; border-radius: 99px; }
 .stock-legend i.score { background: #3976c5; }
 .stock-legend i.target { height: 0; border-top: 2px dashed var(--orange); background: transparent; }
+.analysis-disclosure > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; list-style: none; }
+.analysis-disclosure > summary::-webkit-details-marker { display: none; }
+.analysis-disclosure:not(.content-card) { margin-top: 12px; border-top: 1px solid var(--line); }
+.disclosure-toggle { flex-shrink: 0; color: var(--green); font-size: 13px; font-weight: 800; }
+.analysis-disclosure .when-open, .analysis-disclosure[open] > summary .when-closed { display: none; }
+.analysis-disclosure[open] > summary .when-open { display: inline; }
+.analysis-disclosure > summary:focus-visible, .stock-trend-scroll:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.trend-page-picker { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 8px; color: var(--muted); }
+.trend-page-picker select { min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; }
+.stock-trend-scroll { min-width: 0; overflow-x: auto; padding-bottom: 8px; }
+.stock-trend-point { fill: none; stroke: #3976c5; stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.stock-exam-results { display: grid; margin: 8px 0 0 22px; text-align: center; }
+.stock-exam-results > div { display: flex; flex-direction: column; gap: 3px; padding: 0 3px; overflow-wrap: anywhere; font-size: 13px; }
+.stock-exam-results strong { color: #315f99; font-size: 14px; }
+.stock-exam-results small { color: var(--muted); }
 .analysis-note { margin: 11px 0 0; padding: 9px 10px; border-radius: 9px; background: #f3f6ee; color: #687368; font-size: 9px; }
 .question-deviation { margin-top: 8px; padding: 12px; border: 1px solid #dfe7d8; border-radius: 12px; background: #f8faf5; }
 .question-deviation span, .question-deviation strong, .question-deviation small { display: block; }
@@ -181,6 +196,7 @@ button { cursor: pointer; }
 .section-heading > a { display: flex; align-items: center; gap: 4px; color: var(--green); font-size: 9px; font-weight: 800; text-decoration: none; }
 .large-stat { font-size: 21px; letter-spacing: -.04em; }
 .analysis-page { display: grid; gap: 12px; }
+.analysis-page > .content-card { min-width: 0; }
 .analysis-page > .analysis-scope, .analysis-page > .analysis-summary, .analysis-page > .content-card { margin-top: 0; }
 .analysis-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
 .analysis-scope { display: grid; gap: 8px; margin-top: 12px; }
