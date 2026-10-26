@@ -10,6 +10,10 @@ import { getSubjectMaxScore, isOverallComparisonSubject, KOREAN_LITERATURE_CATEG
 
 const CHART_COLORS = ["#3976c5", "#77a35b", "#e6a34a", "#9569c8", "#d76565", "#4ba6a6", "#8b7658"];
 
+function getRecordGrade(record: ExamRecord) {
+  return record.resultType !== "none" && record.resultType !== "rank" && (record.resultType === "grade" || !record.rank) ? record.grade ?? null : null;
+}
+
 function getNiceChartStep(roughStep: number) {
   const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, roughStep)));
   const normalizedStep = roughStep / magnitude;
@@ -68,7 +72,6 @@ function KoreanCategoryRadar({ title, subject, categories, records }: { title: s
 export default function AnalysisPage() {
   const { records, goalScores, goalGrades } = useApp();
   const [selectedSubject, setSelectedSubject] = useState("전체");
-  const [trendPage, setTrendPage] = useState<{ subject: string; index: number } | null>(null);
   const subjects = useMemo(() => {
     const recordedSubjects = new Set(records
       .filter((record) => (!KOREAN_SECTION_SUBJECTS.includes(record.subject as (typeof KOREAN_SECTION_SUBJECTS)[number]) || record.subject === "국어 선택과목")
@@ -154,10 +157,7 @@ export default function AnalysisPage() {
           : `최근 점수 기준 목표까지 ${Math.abs(latestGoalGap!)}점 남았습니다.`;
   const trendRecords = [...filteredRecords].reverse();
   const trendScores = trendRecords.map((record) => record.score);
-  const trendPageCount = Math.ceil(trendRecords.length / 10);
-  const trendPageIndex = Math.max(0, Math.min(trendPage?.subject === selectedSubject ? trendPage.index : trendPageCount - 1, trendPageCount - 1));
-  const trendStart = trendPageIndex * 10;
-  const visibleTrendRecords = trendRecords.slice(trendStart, trendStart + 10);
+  const trendGradeMaximum = trendRecords.some((record) => getRecordGrade(record) !== null && record.gradingSystem !== 5) ? 9 : 5;
   const formatDisplayedScore = (score: number) => selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT ? score.toFixed(1) : score.toString();
   const formatHeatmapScore = (score: number) => selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT
     ? score.toFixed(1)
@@ -168,12 +168,19 @@ export default function AnalysisPage() {
   const trendMaximum = trendScaleScores.length ? Math.max(...trendScaleScores) : 100;
   const trendFloor = Math.max(0, Math.floor((trendMinimum - 5) / 10) * 10);
   const trendCeiling = Math.min(100, Math.max(trendFloor + 10, Math.ceil((trendMaximum + 5) / 10) * 10));
-  const trendCoordinates = visibleTrendRecords.map((record, index) => ({
+  const trendCoordinates = trendRecords.map((record, index) => ({
     record,
-    x: ((index + .5) / visibleTrendRecords.length) * 100,
+    round: index + 1,
+    x: trendRecords.length === 1 ? 50 : 4 + (index / (trendRecords.length - 1)) * 92,
     y: 4 + ((trendCeiling - record.score) / (trendCeiling - trendFloor)) * 48,
+    gradeY: getRecordGrade(record) !== null
+      ? 4 + ((record.grade! - 1) / (trendGradeMaximum - 1)) * 48
+      : null,
   }));
   const trendLine = trendCoordinates.map((point) => `${point.x} ${point.y}`).join(" L ");
+  const trendGradeLine = trendCoordinates.map((point, index) => point.gradeY === null ? "" : `${index > 0 && trendCoordinates[index - 1].gradeY !== null && (trendCoordinates[index - 1].record.gradingSystem ?? 9) === (point.record.gradingSystem ?? 9) ? "L" : "M"} ${point.x} ${point.gradeY}`).join(" ");
+  const hasTrendGrades = trendCoordinates.some((point) => point.gradeY !== null);
+  const trendTicks = trendCoordinates.filter((_, index) => index === 0 || (index + 1) % 10 === 0 || (trendRecords.length < 10 && index === trendRecords.length - 1));
   const trendArea = trendCoordinates.length ? `M ${trendCoordinates[0].x} 54 L ${trendLine} L ${trendCoordinates.at(-1)?.x ?? 96} 54 Z` : "";
   const latestChange = trendScores.length >= 2 ? trendScores.at(-1)! - trendScores.at(-2)! : null;
   const goalLineY = selectedGoalScore === null ? null : 4 + ((trendCeiling - selectedGoalScore) / (trendCeiling - trendFloor)) * 48;
@@ -487,19 +494,15 @@ export default function AnalysisPage() {
         </> : <EmptyState message="기록을 추가하면 시간과 점수 분포를 확인할 수 있습니다" />}
       </section>}
       {selectedSubject !== "전체" && <section className="content-card analysis-half">
-        <div className="section-heading"><div><span>CONSISTENCY</span><h2>점수 추이 · 일관성</h2></div><div className="consistency"><small>표준편차</small><strong>{analytics.standardDeviation === null ? "—" : `${analytics.standardDeviation.toFixed(1)}점`}</strong></div></div>
+        <div className="section-heading"><div><span>CONSISTENCY</span><h2>점수·등급 추이 · 일관성</h2></div><div className="consistency"><small>표준편차</small><strong>{analytics.standardDeviation === null ? "—" : `${analytics.standardDeviation.toFixed(1)}점`}</strong></div></div>
         {trendRecords.length ? <div className="stock-trend">
           <div className="stock-quote"><span>최근 점수<strong>{formatDisplayedScore(trendScores.at(-1)!)}점</strong></span>{latestChange !== null && <em className={latestChange >= 0 ? "up" : "down"}>{latestChange > 0 ? "+" : ""}{latestChange.toFixed(selectedSubject === MATH_MOCK_ANALYSIS_SUBJECT ? 1 : 0)}점</em>}</div>
-          <label className="trend-page-picker">회차 구간
-            <select value={trendPageIndex} onChange={(event) => setTrendPage({ subject: selectedSubject, index: Number(event.target.value) })}>
-              {Array.from({ length: trendPageCount }, (_, index) => <option key={index} value={index}>{index * 10 + 1}~{Math.min((index + 1) * 10, trendRecords.length)}회</option>)}
-            </select>
-          </label>
-          <div className="stock-trend-scroll" tabIndex={0} role="region" aria-label="회차별 점수와 등급·등수. 가로로 스크롤할 수 있습니다.">
-            <div style={{ minWidth: Math.max(240, visibleTrendRecords.length * 76 + 22) }}>
+          <div className="stock-trend-scroll" tabIndex={0} role="region" aria-label="전체 회차 점수·등급 추이">
+            <div style={{ minWidth: Math.ceil(trendRecords.length / 10) * 40 + 70 }}>
               <div className="stock-chart-frame">
-                <div className="stock-y-axis"><span>{trendCeiling}</span><span>{Math.round((trendCeiling + trendFloor) / 2)}</span><span>{trendFloor}</span></div>
-                <svg viewBox="0 0 100 58" preserveAspectRatio="none" role="img" aria-label={`${selectedSubject} ${trendStart + 1}~${trendStart + visibleTrendRecords.length}회 점수 추이`}>
+                <div className="stock-y-axis">{[trendCeiling, (trendCeiling + trendFloor) / 2, trendFloor].map((score, index) => <span key={score} style={{ top: `${((4 + index * 24) / 58) * 100}%` }}>{score}</span>)}</div>
+                {hasTrendGrades && <div className="stock-grade-axis">{Array.from({ length: trendGradeMaximum }, (_, index) => <span key={index} style={{ top: `${((4 + (index / (trendGradeMaximum - 1)) * 48) / 58) * 100}%` }}>{index + 1}등급</span>)}</div>}
+                <svg viewBox="0 0 100 58" preserveAspectRatio="none" role="img" aria-label={`${selectedSubject} 전체 ${trendRecords.length}회 점수${hasTrendGrades ? "·등급" : ""} 추이`}>
                   <defs><linearGradient id="trendAreaGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3976c5" stopOpacity=".18" /><stop offset="1" stopColor="#3976c5" stopOpacity=".02" /></linearGradient></defs>
                   <path className="stock-area" d={trendArea} />
                   {goalLineY !== null && <line className="stock-target" x1="4" y1={goalLineY} x2="96" y2={goalLineY} />}
@@ -507,16 +510,27 @@ export default function AnalysisPage() {
                   {trendCoordinates.map((point) => <path className="stock-trend-point" key={point.record.id} d={`M ${point.x} ${point.y} h .001`}><title>{`${point.record.title} · ${point.record.date} · ${formatDisplayedScore(point.record.score)}점`}</title></path>)}
                   {trendCoordinates.length === 1 && <><path className="stock-point-ring" d={`M ${trendCoordinates[0].x} ${trendCoordinates[0].y} h .001`} /><path className="stock-line-single" d={`M ${trendCoordinates[0].x} ${trendCoordinates[0].y} h .001`} /></>}
                   {trendCoordinates.length > 0 && <><line className="stock-latest-guide" x1={trendCoordinates.at(-1)!.x} y1={trendCoordinates.at(-1)!.y} x2={trendCoordinates.at(-1)!.x} y2="54" /><path className="stock-point-ring" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`} /><path className="stock-latest-point" d={`M ${trendCoordinates.at(-1)!.x} ${trendCoordinates.at(-1)!.y} h .001`}><title>{`${trendCoordinates.at(-1)!.record.date} · ${formatDisplayedScore(trendCoordinates.at(-1)!.record.score)}점`}</title></path></>}
+                  {hasTrendGrades && <path className="stock-grade-line" d={trendGradeLine} />}
+                  {trendCoordinates.filter((point) => point.gradeY !== null).map((point) => <path className="stock-grade-point" key={point.record.id} d={`M ${point.x} ${point.gradeY} h .001`}><title>{`${point.record.title} · ${point.record.date} · ${point.record.grade}등급 · ${point.record.gradingSystem ?? 9}등급제`}</title></path>)}
                 </svg>
               </div>
-              <div className="stock-exam-results" style={{ gridTemplateColumns: `repeat(${visibleTrendRecords.length}, minmax(0, 1fr))` }}>{visibleTrendRecords.map((record, index) => <div key={record.id} title={`${record.date} · ${record.title}`}>
-                <small>{trendStart + index + 1}회</small><strong>{formatDisplayedScore(record.score)}점</strong>
-                {record.resultType !== "none" && record.rank && record.resultType !== "grade" ? <span>{record.rank}등</span> : record.resultType !== "none" && record.grade ? <><span>{record.grade}등급</span>{record.gradingSystem && <small>{record.gradingSystem}등급제</small>}</> : <span>—</span>}
-              </div>)}</div>
+              <div className="stock-x-axis">{trendTicks.map((point) => <span key={point.record.id} style={{ left: `${point.x}%` }}>{point.round}회</span>)}</div>
             </div>
           </div>
-          <p className="analysis-note">회차별 점수와 입력된 등급·등수를 함께 표시합니다. 가로로 밀어 확인하세요. 표준편차는 전체 {trendRecords.length}회 기준입니다.</p>
-          <div className="stock-legend"><span><i className="score" />점수 추이</span>{selectedGoalScore !== null && <span><i className="target" />목표 {selectedGoalScore}점</span>}</div>
+          <div className="stock-legend"><span><i className="score" />점수 · 왼쪽 축</span>{hasTrendGrades && <span><i className="grade" />등급 · 오른쪽 축</span>}{selectedGoalScore !== null && <span><i className="target" />목표 {selectedGoalScore}점</span>}</div>
+          <p className="analysis-note">전체 {trendRecords.length}회 기록을 이어서 표시합니다. 회차는 10회 간격으로 표시합니다.{hasTrendGrades && " 등급은 1등급이 위쪽이며, 미입력 구간이나 등급제가 바뀌면 선을 끊어 표시합니다."}</p>
+          <details className="analysis-disclosure">
+            <summary>회차별 점수·등급·등수 보기</summary>
+            <div className="stock-trend-scroll" tabIndex={0} role="region" aria-label="전체 회차별 성적표">
+              <table className="stock-exam-results">
+                <thead><tr><th scope="col">회차</th><th scope="col">시험</th><th scope="col">점수</th><th scope="col">등급·등수</th></tr></thead>
+                <tbody>{trendRecords.map((record, index) => <tr key={record.id}>
+                  <th scope="row">{index + 1}회</th><td>{record.date}<br />{record.title}</td><td>{formatDisplayedScore(record.score)}점</td>
+                  <td>{record.resultType !== "none" && record.rank && record.resultType !== "grade" ? `${record.rank}등` : getRecordGrade(record) !== null ? `${record.grade}등급 · ${record.gradingSystem ?? 9}등급제` : "—"}</td>
+                </tr>)}</tbody>
+              </table>
+            </div>
+          </details>
         </div> : <EmptyState message="점수 기록이 필요합니다" />}
         <p className="analysis-note">{analytics.consistencyLabel}</p>
         {questionDeviation && <div className="question-deviation"><span>문제 수로 환산하면</span><strong>평균에서 {questionDeviation.rangeLabel} 정도 변동</strong><small>표준편차를 문제 배점으로 환산한 참고값 · {questionDeviation.basis}</small></div>}
