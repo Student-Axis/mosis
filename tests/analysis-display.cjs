@@ -83,6 +83,7 @@ records[0] = { ...records[0], resultType: "none", grade: 2, rank: 4 };
 state = ["기타"];
 let tree = render();
 assert.match(renderToStaticMarkup(resultRows(tree).at(-1)), /<td>—<\/td>/, "score-only records hide stale results");
+assert.equal(byClass(tree, "stock-latest-grade").length, 0, "score-only latest records hide stale grades in the summary");
 assert.equal(byClass(tree, "stock-grade-point").length, records.filter((record) => record.resultType === "grade").length);
 const markup = renderToStaticMarkup(results(tree));
 assert.match(markup, />1등</);
@@ -101,6 +102,7 @@ records = fixture(5).map((record) => ({ ...record, resultType: "grade", rank: un
 state = ["기타"];
 tree = render();
 assert.equal(React.Children.count(byClass(tree, "stock-grade-axis")[0].props.children), 5);
+assert.match(renderToStaticMarkup(byClass(tree, "stock-latest-grade")[0]), /최근 등급 · 5등급제<strong>1등급/);
 assert.equal((byClass(tree, "stock-grade-line")[0].props.d.match(/M /g) ?? []).length, 1, "consecutive grades form one line");
 assert.ok(byClass(tree, "stock-grade-point").every((point) => point.props.d.includes(" 4 h")), "first grade is at the top");
 records[2] = { ...records[2], resultType: "none" };
@@ -114,15 +116,35 @@ assert.equal((byClass(tree, "stock-grade-line")[0].props.d.match(/M /g) ?? []).l
 records = [{ ...records[0], resultType: undefined, rank: undefined }];
 assert.equal(byClass(render(), "stock-grade-point").length, 1, "legacy grades remain visible");
 records[0] = { ...records[0], rank: 3 };
-assert.equal(byClass(render(), "stock-grade-point").length, 0, "legacy ranks do not plot stale grades");
+tree = render();
+assert.equal(byClass(tree, "stock-grade-point").length, 0, "legacy ranks do not plot stale grades");
+assert.equal(byClass(tree, "stock-latest-grade").length, 0, "legacy ranks hide stale grades in the summary");
 records[0] = { ...records[0], resultType: "rank", rank: undefined };
 assert.equal(byClass(render(), "stock-grade-point").length, 0, "rank-only records do not plot stale grades");
 records[0] = { ...records[0], resultType: "grade", rank: 3 };
 assert.equal(byClass(render(), "stock-grade-point").length, 1, "grade records ignore stale ranks");
+
+for (const count of [1, 2, 9, 10, 11, 21, 45, 100]) {
+  records = [...fixture(count), ...fixture(11).map((record) => ({ ...record, id: `english-${record.id}`, subject: "영어" }))];
+  state = ["전체"];
+  tree = render();
+  assert.doesNotThrow(() => renderToStaticMarkup(byClass(tree, "small-multiple-grid")[0]));
+  const charts = byClass(tree, "small-multiple-chart");
+  assert.equal(charts.length, 2, "the overview keeps each subject separate");
+  const subjectIndex = charts.findIndex((chart) => nodes(chart, (node) => node.type === "svg" && node.props["aria-label"] === "기타 시험별 점수 추이").length);
+  assert.equal(byClass(charts[subjectIndex], "small-multiple-point").length, count, "overview charts retain every exam");
+  assert.equal(byClass(charts[1 - subjectIndex], "small-multiple-point").length, 11);
+  const ticks = byClass(tree, "small-multiple-exams").map((axis) => React.Children.toArray(axis.props.children).map((node) => node.props.children.join("")));
+  const expectedTicks = ["1회", ...Array.from({ length: Math.floor(count / 10) }, (_, index) => `${(index + 1) * 10}회`)];
+  if (count > 1 && count < 10) expectedTicks.push(`${count}회`);
+  assert.deepEqual(ticks[subjectIndex], expectedTicks, "overview ticks follow each subject's ten-exam intervals");
+  assert.deepEqual(ticks[1 - subjectIndex], ["1회", "10회"]);
+  assert.equal(byClass(tree, "small-multiple-exams")[subjectIndex].props.children[0].props.style.left, count === 1 ? "50%" : "5%", "ticks align with their chart points");
+}
 
 if (process.env.MOSIS_ANALYSIS_PREVIEW) {
   records = fixture(45).map((record) => ({ ...record, resultType: "grade", rank: undefined, grade: (Number(record.id.slice(5)) % 5) + 1, gradingSystem: 5 }));
   state = ["기타"];
   fs.writeFileSync(process.env.MOSIS_ANALYSIS_PREVIEW, `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${fs.readFileSync("src/app/globals.css", "utf8")}</style><main class="page-content">${renderToStaticMarkup(render())}</main></html>`);
 }
-console.log("Analysis display checks passed: full histories, ten-exam ticks, subject changes, removed records, collapsed tables, grade scales, gaps and legacy results.");
+console.log("Analysis display checks passed: full histories, overview and detail ten-exam ticks, latest grades, subject changes, removed records, collapsed tables, grade scales, gaps and legacy results.");
