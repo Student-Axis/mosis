@@ -1,4 +1,4 @@
-import { getSubjectMaxScore, normalizeSubjectScore } from "@/lib/subjects";
+import { ENGLISH_HALF_MOCK_SUBJECT, ENGLISH_READING_SUBJECT, getSubjectMaxScore, normalizeSubjectScore } from "@/lib/subjects";
 
 export const WRONG_REASONS = [
   "실수",
@@ -63,6 +63,8 @@ const QUESTION_POINTS: Record<string, { min: number; max: number; basis: string 
   "수학 선택 모의고사": { min: 4, max: 4, basis: "선택 4점 문항 기준" },
   "수학 하프 모의고사": { min: 4, max: 4, basis: "고난도 4점 문항 기준" },
   영어: { min: 2, max: 3, basis: "2·3점 문항 기준" },
+  [ENGLISH_HALF_MOCK_SUBJECT]: { min: 2, max: 3, basis: "2·3점 문항 기준" },
+  [ENGLISH_READING_SUBJECT]: { min: 2, max: 3, basis: "2·3점 문항 기준" },
   한국사: { min: 2, max: 3, basis: "2·3점 문항 기준" },
   "선택과목Ⅰ": { min: 2, max: 3, basis: "2·3점 문항 기준" },
   "선택과목Ⅱ": { min: 2, max: 3, basis: "2·3점 문항 기준" },

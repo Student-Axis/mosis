@@ -13,7 +13,7 @@ service cloud.firestore {
     function validSubjectGoals(goals) {
       return goals is map
         && goals.keys().hasOnly([
-          '국어', '국어 선택과목', '국어 독서', '국어 문학', '수학', '수학 공통 모의고사', '수학 선택 모의고사', '수학 하프 모의고사', '영어', '한국사', '통합사회', '통합과학',
+          '국어', '국어 선택과목', '국어 독서', '국어 문학', '수학', '수학 공통 모의고사', '수학 선택 모의고사', '수학 하프 모의고사', '영어', '영어 하프 모의고사', '영어 리스닝 제외', '한국사', '통합사회', '통합과학',
           '사회탐구', '과학탐구', '선택과목Ⅰ', '선택과목Ⅱ', '제2외국어/한문', '기타'
         ])
         && (!('국어' in goals) || validGoal(goals['국어']))
@@ -25,6 +25,8 @@ service cloud.firestore {
         && (!('수학 선택 모의고사' in goals) || validGoal(goals['수학 선택 모의고사']))
         && (!('수학 하프 모의고사' in goals) || validGoal(goals['수학 하프 모의고사']))
         && (!('영어' in goals) || validGoal(goals['영어']))
+        && (!('영어 하프 모의고사' in goals) || validGoal(goals['영어 하프 모의고사']))
+        && (!('영어 리스닝 제외' in goals) || validGoal(goals['영어 리스닝 제외']))
         && (!('한국사' in goals) || validGoal(goals['한국사']))
         && (!('통합사회' in goals) || validGoal(goals['통합사회']))
         && (!('통합과학' in goals) || validGoal(goals['통합과학']))
@@ -62,7 +64,7 @@ service cloud.firestore {
     function validSubjectGoalGrades(grades) {
       return grades is map
         && grades.keys().hasOnly([
-          '국어', '국어 선택과목', '국어 독서', '국어 문학', '수학', '수학 공통 모의고사', '수학 선택 모의고사', '수학 하프 모의고사', '영어', '한국사', '통합사회', '통합과학',
+          '국어', '국어 선택과목', '국어 독서', '국어 문학', '수학', '수학 공통 모의고사', '수학 선택 모의고사', '수학 하프 모의고사', '영어', '영어 하프 모의고사', '영어 리스닝 제외', '한국사', '통합사회', '통합과학',
           '사회탐구', '과학탐구', '선택과목Ⅰ', '선택과목Ⅱ', '제2외국어/한문', '기타'
         ])
         && (!('국어' in grades) || validGoalGrade(grades['국어']))
@@ -74,6 +76,8 @@ service cloud.firestore {
         && (!('수학 선택 모의고사' in grades) || validGoalGrade(grades['수학 선택 모의고사']))
         && (!('수학 하프 모의고사' in grades) || validGoalGrade(grades['수학 하프 모의고사']))
         && (!('영어' in grades) || validGoalGrade(grades['영어']))
+        && (!('영어 하프 모의고사' in grades) || validGoalGrade(grades['영어 하프 모의고사']))
+        && (!('영어 리스닝 제외' in grades) || validGoalGrade(grades['영어 리스닝 제외']))
         && (!('한국사' in grades) || validGoalGrade(grades['한국사']))
         && (!('통합사회' in grades) || validGoalGrade(grades['통합사회']))
         && (!('통합과학' in grades) || validGoalGrade(grades['통합과학']))
